@@ -38,6 +38,8 @@ interface IdiomGameProps {
   onShowToast: (msg: string) => void;
 }
 
+const LEVELS_PER_PAGE = 15;
+
 export const IdiomGame: React.FC<IdiomGameProps> = ({
   soundEnabled,
   onToggleSound,
@@ -55,8 +57,12 @@ export const IdiomGame: React.FC<IdiomGameProps> = ({
     return firstBlank ? firstBlank[0] : null;
   });
   const [showLevelModal, setShowLevelModal] = useState(false);
+  const [modalPage, setModalPage] = useState<number>(0);
 
   const level = getLevelDef(state.levelIndex);
+  const totalPages = Math.ceil(IDIOM_LEVELS.length / LEVELS_PER_PAGE);
+  const pageStart = modalPage * LEVELS_PER_PAGE;
+  const pageLevels = IDIOM_LEVELS.slice(pageStart, pageStart + LEVELS_PER_PAGE);
 
   useEffect(() => {
     saveIdiomState(state);
@@ -184,7 +190,10 @@ export const IdiomGame: React.FC<IdiomGameProps> = ({
           <button
             type="button"
             className="id-action-btn"
-            onClick={() => setShowLevelModal(true)}
+            onClick={() => {
+              setModalPage(Math.floor(state.levelIndex / LEVELS_PER_PAGE));
+              setShowLevelModal(true);
+            }}
           >
             <Grid2x2 size={17} />
             <span>选关</span>
@@ -213,7 +222,7 @@ export const IdiomGame: React.FC<IdiomGameProps> = ({
 
         <div className="id-grid-wrap">
           <div
-            className="id-grid"
+            className={`id-grid ${level.cols >= 8 ? 'id-grid--dense' : ''}`}
             style={{
               gridTemplateColumns: `repeat(${level.cols}, minmax(0, 1fr))`,
             }}
@@ -284,9 +293,30 @@ export const IdiomGame: React.FC<IdiomGameProps> = ({
         >
           <div className="id-modal" onClick={(e) => e.stopPropagation()}>
             <h2 className="id-modal-title">选择关卡</h2>
-            <p className="id-modal-sub">共 12 组吉祥成语，慢慢品味慢慢填</p>
+            <p className="id-modal-sub">
+              共 {IDIOM_LEVELS.length} 关吉祥成语（已通 {state.completedLevels.length} 关）
+            </p>
+            <div className="id-page-tabs" role="tablist" aria-label="关卡分组">
+              {Array.from({ length: totalPages }).map((_, p) => {
+                const startNum = p * LEVELS_PER_PAGE + 1;
+                const endNum = Math.min(IDIOM_LEVELS.length, (p + 1) * LEVELS_PER_PAGE);
+                return (
+                  <button
+                    key={p}
+                    type="button"
+                    role="tab"
+                    aria-selected={modalPage === p}
+                    className={`id-page-tab ${modalPage === p ? 'id-page-tab--active' : ''}`}
+                    onClick={() => setModalPage(p)}
+                  >
+                    {startNum}-{endNum}
+                  </button>
+                );
+              })}
+            </div>
             <div className="id-level-grid">
-              {IDIOM_LEVELS.map((lv, idx) => {
+              {pageLevels.map((lv, offset) => {
+                const idx = pageStart + offset;
                 const done = state.completedLevels.includes(idx);
                 const active = state.levelIndex === idx;
                 return (
