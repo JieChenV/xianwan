@@ -103,3 +103,24 @@ export function playWinFanfare(): void {
 export function playGentleNudge(): void {
   playTone(220, 0.12, 'sine', 0.05, 0);
 }
+
+/** Pleasant ascending warm bell tone for Mahjong/Match-3 matches and combos */
+export function playCombo(step = 1): void {
+  const clamped = Math.max(0, Math.min(step, 8));
+  const freq = 523.25 * Math.pow(1.06, clamped);
+  playTone(freq, 0.18, 'sine', 0.065, 0);
+  playTone(freq * 1.25, 0.16, 'triangle', 0.035, 0.04);
+}
+
+/** Crisp low wooden tap for placing a Xiangqi piece */
+export function playChessMove(): void {
+  playTone(185, 0.065, 'triangle', 0.11, 0);
+  playTone(320, 0.045, 'sine', 0.055, 0.008);
+}
+
+/** Slightly firmer double wooden clack for capturing a Xiangqi piece */
+export function playChessCapture(): void {
+  playTone(165, 0.075, 'triangle', 0.13, 0);
+  playTone(290, 0.055, 'triangle', 0.08, 0.015);
+  playTone(410, 0.06, 'sine', 0.06, 0.055);
+}

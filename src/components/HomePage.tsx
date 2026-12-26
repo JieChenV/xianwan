@@ -16,7 +16,6 @@ interface GameEntry {
   id: GameId;
   name: string;
   desc: string;
-  ready: boolean;
   Icon: React.FC<{ className?: string }>;
 }
 
@@ -25,52 +24,50 @@ const GAMES: GameEntry[] = [
     id: 'spider',
     name: '蜘蛛纸牌',
     desc: '经典理牌 · 舒心益智',
-    ready: true,
     Icon: SpiderIcon,
   },
   {
     id: 'freecell',
     name: '空当接龙',
     desc: '步步为营 · 轻松接龙',
-    ready: false,
     Icon: FreeCellIcon,
   },
   {
     id: 'mahjong',
     name: '麻将连连看',
     desc: '大字麻将 · 配对消除',
-    ready: false,
     Icon: MahjongIcon,
   },
   {
     id: 'sudoku',
     name: '经典数独',
     desc: '数字填格 · 活络脑筋',
-    ready: false,
     Icon: SudokuIcon,
   },
   {
     id: 'match',
     name: '开心消消乐',
     desc: '三消闯关 · 色彩明快',
-    ready: false,
     Icon: MatchIcon,
   },
   {
     id: 'chess',
     name: '中国象棋',
     desc: '悠闲对弈 · 残局解闷',
-    ready: false,
     Icon: ChessIcon,
   },
 ];
 
+const GAME_NAME_MAP: Record<GameId, string> = Object.fromEntries(
+  GAMES.map((g) => [g.id, g.name])
+) as Record<GameId, string>;
+
 interface HomePageProps {
-  hasSavedSpider: boolean;
+  savedGames: Record<GameId, boolean>;
+  lastPlayedGame: GameId | null;
   soundEnabled: boolean;
   onToggleSound: () => void;
   onOpenGame: (id: GameId) => void;
-  onComingSoon: (name: string) => void;
 }
 
 function getTimeGreeting(): { title: string; sub: string } {
@@ -84,7 +81,7 @@ function getTimeGreeting(): { title: string; sub: string } {
   if (hour >= 11 && hour < 14) {
     return {
       title: '中午好，饭后歇一歇',
-      sub: '不赶时间，慢慢理几副牌最舒心。',
+      sub: '不赶时间，慢慢玩几局最舒心。',
     };
   }
   if (hour >= 14 && hour < 18) {
@@ -100,13 +97,19 @@ function getTimeGreeting(): { title: string; sub: string } {
 }
 
 export const HomePage: React.FC<HomePageProps> = ({
-  hasSavedSpider,
+  savedGames,
+  lastPlayedGame,
   soundEnabled,
   onToggleSound,
   onOpenGame,
-  onComingSoon,
 }) => {
   const greeting = useMemo(() => getTimeGreeting(), []);
+
+  const resumeGame: GameId | null = useMemo(() => {
+    if (lastPlayedGame && savedGames[lastPlayedGame]) return lastPlayedGame;
+    const found = GAMES.find((g) => savedGames[g.id]);
+    return found ? found.id : null;
+  }, [lastPlayedGame, savedGames]);
 
   return (
     <div className="home-shell">
@@ -138,14 +141,14 @@ export const HomePage: React.FC<HomePageProps> = ({
             <p className="greeting-title">{greeting.title}</p>
             <p className="greeting-sub">{greeting.sub}</p>
           </div>
-          {hasSavedSpider && (
+          {resumeGame && (
             <button
               type="button"
               className="greeting-resume-btn"
-              onClick={() => onOpenGame('spider')}
+              onClick={() => onOpenGame(resumeGame)}
             >
               <Play size={18} fill="currentColor" />
-              <span>继续蜘蛛纸牌</span>
+              <span>继续{GAME_NAME_MAP[resumeGame]}</span>
             </button>
           )}
         </section>
@@ -153,33 +156,29 @@ export const HomePage: React.FC<HomePageProps> = ({
         <main>
           <div className="section-heading">
             <h2>选择游戏</h2>
-            <span>点击图标即可开始</span>
+            <span>六款经典 · 点击即玩</span>
           </div>
 
           <div className="app-grid">
-            {GAMES.map(({ id, name, desc, ready, Icon }) => {
-              const isResume = id === 'spider' && hasSavedSpider;
+            {GAMES.map(({ id, name, desc, Icon }) => {
+              const isResume = savedGames[id];
               return (
                 <button
                   key={id}
                   type="button"
-                  className={`app-tile ${ready ? 'app-tile--ready' : 'app-tile--soon'}`}
-                  onClick={() => (ready ? onOpenGame(id) : onComingSoon(name))}
+                  className="app-tile app-tile--ready"
+                  onClick={() => onOpenGame(id)}
                 >
                   <div className="app-icon-wrap">
                     <Icon className="app-icon-svg" />
                   </div>
                   <h3 className="app-name">{name}</h3>
                   <p className="app-desc">{desc}</p>
-                  {ready ? (
-                    <span
-                      className={`app-badge ${isResume ? 'app-badge--resume' : 'app-badge--play'}`}
-                    >
-                      {isResume ? '继续上局' : '立即开始'}
-                    </span>
-                  ) : (
-                    <span className="app-badge app-badge--soon">敬请期待</span>
-                  )}
+                  <span
+                    className={`app-badge ${isResume ? 'app-badge--resume' : 'app-badge--play'}`}
+                  >
+                    {isResume ? '继续上局' : '立即开始'}
+                  </span>
                 </button>
               );
             })}
