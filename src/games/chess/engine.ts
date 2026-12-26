@@ -8,7 +8,6 @@ import {
   PieceType,
   Side,
 } from './types';
-import { buildPuzzleBoard } from './puzzles';
 
 const STORAGE_KEY = 'xianwan_chess_save_v1';
 const MAX_HISTORY = 120;
@@ -255,19 +254,14 @@ export function getAllLegalMoves(board: ChessBoard, side: Side): ChessMove[] {
   return all;
 }
 
-export function createNewChessGame(
-  mode: ChessMode = 'ai-easy',
-  puzzleIndex = 0
-): ChessState {
-  const board =
-    mode === 'puzzle' ? buildPuzzleBoard(puzzleIndex) : createStandardBoard();
+export function createNewChessGame(mode: ChessMode = 'ai-easy'): ChessState {
+  const board = createStandardBoard();
   return {
     mode,
-    puzzleIndex,
     board,
     turn: 'red',
     lastMove: null,
-    inCheck: isInCheck(board, 'red') ? 'red' : null,
+    inCheck: null,
     winner: null,
     moves: 0,
     history: [],
@@ -460,7 +454,12 @@ export function loadChessState(): ChessState | null {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as ChessState;
-    if (!parsed || !Array.isArray(parsed.board) || parsed.board.length !== 10) {
+    if (
+      !parsed ||
+      (parsed.mode !== 'ai-easy' && parsed.mode !== 'ai-normal') ||
+      !Array.isArray(parsed.board) ||
+      parsed.board.length !== 10
+    ) {
       return null;
     }
     return parsed;

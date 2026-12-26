@@ -43,7 +43,7 @@ const GAMES: GameEntry[] = [
   { id: 'match', name: '开心消消乐', desc: '三消闯关 · 色彩明快', Icon: MatchIcon },
   { id: 'idiom', name: '成语填字', desc: '吉祥成语 · 雅致益智', Icon: IdiomIcon },
   { id: 'gomoku', name: '五子棋', desc: '五子连珠 · 轻松上手', Icon: GomokuIcon },
-  { id: 'chess', name: '中国象棋', desc: '悠闲对弈 · 残局解闷', Icon: ChessIcon },
+  { id: 'chess', name: '中国象棋', desc: '悠闲对弈 · 轻松下棋', Icon: ChessIcon },
 ];
 
 const GAME_NAME_MAP: Record<GameId, string> = Object.fromEntries(

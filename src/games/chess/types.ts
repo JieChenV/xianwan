@@ -10,7 +10,7 @@ export interface ChessPiece {
 
 export type ChessBoard = (ChessPiece | null)[][];
 
-export type ChessMode = 'ai-easy' | 'ai-normal' | 'puzzle';
+export type ChessMode = 'ai-easy' | 'ai-normal';
 
 export interface ChessMove {
   fromR: number;
@@ -28,7 +28,6 @@ export interface ChessSnapshot {
 
 export interface ChessState extends ChessSnapshot {
   mode: ChessMode;
-  puzzleIndex: number;
   inCheck: Side | null;
   winner: Side | null;
   history: ChessSnapshot[];
@@ -69,10 +68,5 @@ export const CHESS_MODE_META: Record<
     label: '棋逢对手 · 标准',
     shortLabel: '标准',
     desc: '电脑会思考攻防，过过棋瘾正合适',
-  },
-  puzzle: {
-    label: '经典残局 · 解闷',
-    shortLabel: '残局',
-    desc: '精选 5 局经典杀法，一步绝杀成就感满满',
   },
 };

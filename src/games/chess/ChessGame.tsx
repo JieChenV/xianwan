@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
+  BookOpen,
   Lightbulb,
   PlusCircle,
   Trophy,
@@ -15,7 +16,6 @@ import {
   ChessState,
   PIECE_LABEL,
 } from './types';
-import { CHESS_PUZZLES } from './puzzles';
 import {
   chooseBestMove,
   createNewChessGame,
@@ -41,6 +41,51 @@ interface ChessGameProps {
   onShowToast: (msg: string) => void;
 }
 
+const RULE_ITEMS: Array<{ red: string; black: string; name: string; desc: string }> = [
+  {
+    red: '帅',
+    black: '将',
+    name: '帅 / 将',
+    desc: '只能在九宫格内上下左右每次走 1 步，不能出九宫。',
+  },
+  {
+    red: '仕',
+    black: '士',
+    name: '仕 / 士',
+    desc: '只能在九宫格内沿斜线每次走 1 步。',
+  },
+  {
+    red: '相',
+    black: '象',
+    name: '相 / 象',
+    desc: '走「田」字斜对角，不能过河；田字正中有棋子（塞象眼）时不能走。',
+  },
+  {
+    red: '马',
+    black: '马',
+    name: '马',
+    desc: '走「日」字；紧邻前进方向有棋子（蹩马腿）时不能跳。',
+  },
+  {
+    red: '车',
+    black: '车',
+    name: '车',
+    desc: '横竖直走不限格数，不能越子，遇到对方棋子可直接吃掉。',
+  },
+  {
+    red: '炮',
+    black: '炮',
+    name: '炮',
+    desc: '不吃子时像车一样直走；吃子时必须隔着正好 1 个棋子（炮架）打过去。',
+  },
+  {
+    red: '兵',
+    black: '卒',
+    name: '兵 / 卒',
+    desc: '过河前只能向前走 1 步；过河后可向前、向左或向右走 1 步，不能后退。',
+  },
+];
+
 // Convert board coordinates (r: 0..9, c: 0..8) to SVG viewBox (0..900, 0..1000)
 const gridX = (c: number) => (c + 0.5) * 100;
 const gridY = (r: number) => (r + 0.5) * 100;
@@ -52,13 +97,13 @@ export const ChessGame: React.FC<ChessGameProps> = ({
   onShowToast,
 }) => {
   const [state, setState] = useState<ChessState>(
-    () => loadChessState() ?? createNewChessGame('ai-easy', 0)
+    () => loadChessState() ?? createNewChessGame('ai-easy')
   );
   const [selected, setSelected] = useState<{ r: number; c: number } | null>(null);
   const [hintMove, setHintMove] = useState<ChessMove | null>(null);
   const [showNewModal, setShowNewModal] = useState(false);
+  const [showRulesModal, setShowRulesModal] = useState(false);
   const [pickedMode, setPickedMode] = useState<ChessMode>(state.mode);
-  const [pickedPuzzle, setPickedPuzzle] = useState<number>(state.puzzleIndex);
   const aiTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -172,25 +217,18 @@ export const ChessGame: React.FC<ChessGameProps> = ({
   }, [state, onShowToast]);
 
   const handleStartNew = useCallback(
-    (mode: ChessMode, puzzleIdx: number) => {
+    (mode: ChessMode) => {
       if (aiTimerRef.current !== null) window.clearTimeout(aiTimerRef.current);
-      const fresh = createNewChessGame(mode, puzzleIdx);
+      const fresh = createNewChessGame(mode);
       setState(fresh);
       setSelected(null);
       setHintMove(null);
       setShowNewModal(false);
       playChessMove();
-      onShowToast(
-        mode === 'puzzle'
-          ? `残局：${CHESS_PUZZLES[puzzleIdx].title}`
-          : `已开启${CHESS_MODE_META[mode].label}`
-      );
+      onShowToast(`已开启${CHESS_MODE_META[mode].label}`);
     },
     [onShowToast]
   );
-
-  const currentPuzzle =
-    state.mode === 'puzzle' ? CHESS_PUZZLES[state.puzzleIndex % CHESS_PUZZLES.length] : null;
 
   return (
     <div className="ch-shell">
@@ -202,13 +240,19 @@ export const ChessGame: React.FC<ChessGameProps> = ({
           </button>
           <div className="ch-title-pill">
             <span>中国象棋</span>
-            <span className="ch-mode-tag">
-              {currentPuzzle ? currentPuzzle.title : CHESS_MODE_META[state.mode].shortLabel}
-            </span>
+            <span className="ch-mode-tag">{CHESS_MODE_META[state.mode].shortLabel}</span>
           </div>
         </div>
 
         <div className="ch-topbar-actions">
+          <button
+            type="button"
+            className="ch-action-btn"
+            onClick={() => setShowRulesModal(true)}
+          >
+            <BookOpen size={17} />
+            <span>规则</span>
+          </button>
           <button
             type="button"
             className="ch-action-btn"
@@ -227,7 +271,6 @@ export const ChessGame: React.FC<ChessGameProps> = ({
             className="ch-action-btn"
             onClick={() => {
               setPickedMode(state.mode);
-              setPickedPuzzle(state.puzzleIndex);
               setShowNewModal(true);
             }}
           >
@@ -261,7 +304,7 @@ export const ChessGame: React.FC<ChessGameProps> = ({
             <span className="ch-check-pill">将军！</span>
           ) : (
             <span style={{ fontSize: '13px', color: '#7a5c42' }}>
-              {currentPuzzle ? currentPuzzle.desc : `第 ${state.moves} 手`}
+              第 {state.moves} 手
             </span>
           )}
         </div>
@@ -284,7 +327,6 @@ export const ChessGame: React.FC<ChessGameProps> = ({
               strokeWidth="4"
             />
             <g stroke="#5c3b1e" strokeWidth="2.4">
-              {/* Horizontal lines */}
               {Array.from({ length: 10 }).map((_, r) => (
                 <line
                   key={`h-${r}`}
@@ -294,7 +336,6 @@ export const ChessGame: React.FC<ChessGameProps> = ({
                   y2={gridY(r)}
                 />
               ))}
-              {/* Vertical lines split across the river */}
               {Array.from({ length: 9 }).map((_, c) =>
                 c === 0 || c === 8 ? (
                   <line
@@ -321,14 +362,12 @@ export const ChessGame: React.FC<ChessGameProps> = ({
                   </React.Fragment>
                 )
               )}
-              {/* Palace diagonals */}
               <line x1={gridX(3)} y1={gridY(0)} x2={gridX(5)} y2={gridY(2)} />
               <line x1={gridX(5)} y1={gridY(0)} x2={gridX(3)} y2={gridY(2)} />
               <line x1={gridX(3)} y1={gridY(7)} x2={gridX(5)} y2={gridY(9)} />
               <line x1={gridX(5)} y1={gridY(7)} x2={gridX(3)} y2={gridY(9)} />
             </g>
 
-            {/* River Text */}
             <g
               fill="#5c3b1e"
               fillOpacity="0.82"
@@ -407,6 +446,50 @@ export const ChessGame: React.FC<ChessGameProps> = ({
         </div>
       </main>
 
+      {showRulesModal && (
+        <div
+          className="ch-modal-backdrop"
+          onClick={() => setShowRulesModal(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="中国象棋规则说明"
+        >
+          <div className="ch-modal ch-rules-modal" onClick={(e) => e.stopPropagation()}>
+            <h2 className="ch-modal-title">中国象棋规则</h2>
+            <p className="ch-modal-sub">
+              红先黑后，轮流走棋，将死对方帅/将（或令对方无棋可走）即获胜。双方帅与将不能在同一直线上直接照面。
+            </p>
+
+            <div className="ch-rules-list">
+              {RULE_ITEMS.map((item) => (
+                <div key={item.name} className="ch-rule-row">
+                  <div className="ch-rule-badges" aria-hidden="true">
+                    <span className="ch-rule-chip ch-rule-chip--red">{item.red}</span>
+                    {item.black !== item.red && (
+                      <span className="ch-rule-chip ch-rule-chip--black">{item.black}</span>
+                    )}
+                  </div>
+                  <div className="ch-rule-text">
+                    <strong>{item.name}：</strong>
+                    <span>{item.desc}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="ch-modal-actions">
+              <button
+                type="button"
+                className="ch-btn-primary"
+                onClick={() => setShowRulesModal(false)}
+              >
+                明白了，开始下棋
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {showNewModal && (
         <div
           className="ch-modal-backdrop"
@@ -415,11 +498,11 @@ export const ChessGame: React.FC<ChessGameProps> = ({
           aria-modal="true"
         >
           <div className="ch-modal" onClick={(e) => e.stopPropagation()}>
-            <h2 className="ch-modal-title">选择对弈或残局</h2>
+            <h2 className="ch-modal-title">开启新一局象棋</h2>
             <p className="ch-modal-sub">随时可悔棋或查看提示，轻松过过棋瘾</p>
 
             <div className="ch-option-list">
-              {(['ai-easy', 'ai-normal', 'puzzle'] as ChessMode[]).map((m) => (
+              {(['ai-easy', 'ai-normal'] as ChessMode[]).map((m) => (
                 <button
                   key={m}
                   type="button"
@@ -432,23 +515,6 @@ export const ChessGame: React.FC<ChessGameProps> = ({
               ))}
             </div>
 
-            {pickedMode === 'puzzle' && (
-              <div className="ch-puzzle-grid">
-                {CHESS_PUZZLES.map((pz, idx) => (
-                  <button
-                    key={pz.title}
-                    type="button"
-                    className={`ch-puzzle-btn ${
-                      pickedPuzzle === idx ? 'ch-puzzle-btn--active' : ''
-                    }`}
-                    onClick={() => setPickedPuzzle(idx)}
-                  >
-                    {idx + 1}. {pz.title}
-                  </button>
-                ))}
-              </div>
-            )}
-
             <div className="ch-modal-actions">
               <button
                 type="button"
@@ -460,7 +526,7 @@ export const ChessGame: React.FC<ChessGameProps> = ({
               <button
                 type="button"
                 className="ch-btn-primary"
-                onClick={() => handleStartNew(pickedMode, pickedPuzzle)}
+                onClick={() => handleStartNew(pickedMode)}
               >
                 开始对局
               </button>
@@ -480,37 +546,20 @@ export const ChessGame: React.FC<ChessGameProps> = ({
             </h2>
             <p className="ch-modal-sub">
               {state.winner === 'red'
-                ? currentPuzzle
-                  ? `残局「${currentPuzzle.title}」破解成功！`
-                  : `共走了 ${state.moves} 手，精彩绝杀！`
+                ? `共走了 ${state.moves} 手，精彩绝杀！`
                 : '差一点就赢啦，换个思路再试试吧！'}
             </p>
             <div className="ch-modal-actions">
               <button type="button" className="ch-btn-secondary" onClick={onBackHome}>
                 返回首页
               </button>
-              {currentPuzzle && state.winner === 'red' ? (
-                <button
-                  type="button"
-                  className="ch-btn-primary"
-                  onClick={() =>
-                    handleStartNew(
-                      'puzzle',
-                      (state.puzzleIndex + 1) % CHESS_PUZZLES.length
-                    )
-                  }
-                >
-                  下一残局
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  className="ch-btn-primary"
-                  onClick={() => handleStartNew(state.mode, state.puzzleIndex)}
-                >
-                  再来一局
-                </button>
-              )}
+              <button
+                type="button"
+                className="ch-btn-primary"
+                onClick={() => handleStartNew(state.mode)}
+              >
+                再来一局
+              </button>
             </div>
           </div>
         </div>
