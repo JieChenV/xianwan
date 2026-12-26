@@ -242,3 +242,49 @@ export const IdiomIcon: React.FC<{ className?: string }> = ({ className }) => (
     </g>
   </svg>
 );
+
+export const BubbleIcon: React.FC<{ className?: string }> = ({ className }) => (
+  <svg viewBox="0 0 120 120" className={className} aria-hidden="true">
+    <defs>
+      <linearGradient id="bb-bg" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stopColor="#268C96" />
+        <stop offset="100%" stopColor="#12505A" />
+      </linearGradient>
+      <radialGradient id="bb-red" cx="35%" cy="32%" r="65%">
+        <stop offset="0%" stopColor="#FFB8AE" />
+        <stop offset="50%" stopColor="#E2544A" />
+        <stop offset="100%" stopColor="#9B231C" />
+      </radialGradient>
+      <radialGradient id="bb-gold" cx="35%" cy="32%" r="65%">
+        <stop offset="0%" stopColor="#FFE8A3" />
+        <stop offset="50%" stopColor="#E8A22A" />
+        <stop offset="100%" stopColor="#9B5F07" />
+      </radialGradient>
+      <radialGradient id="bb-jade" cx="35%" cy="32%" r="65%">
+        <stop offset="0%" stopColor="#A3F2C6" />
+        <stop offset="50%" stopColor="#2FA86F" />
+        <stop offset="100%" stopColor="#14643F" />
+      </radialGradient>
+      <radialGradient id="bb-sky" cx="35%" cy="32%" r="65%">
+        <stop offset="0%" stopColor="#B0DAFF" />
+        <stop offset="50%" stopColor="#3384D6" />
+        <stop offset="100%" stopColor="#154680" />
+      </radialGradient>
+    </defs>
+    <rect width="120" height="120" fill="url(#bb-bg)" />
+    {/* Dotted aim line */}
+    <line x1="60" y1="98" x2="46" y2="62" stroke="#FFFDF5" strokeOpacity="0.65" strokeWidth="3" strokeDasharray="3 7" strokeLinecap="round" />
+    {/* Top bubble cluster */}
+    <circle cx="34" cy="34" r="18" fill="url(#bb-red)" stroke="#FFFFFF" strokeOpacity="0.4" strokeWidth="1.2" />
+    <ellipse cx="28" cy="27" rx="5.5" ry="3" transform="rotate(-32 28 27)" fill="#FFFFFF" fillOpacity="0.72" />
+    <circle cx="68" cy="32" r="18" fill="url(#bb-gold)" stroke="#FFFFFF" strokeOpacity="0.4" strokeWidth="1.2" />
+    <ellipse cx="62" cy="25" rx="5.5" ry="3" transform="rotate(-32 62 25)" fill="#FFFFFF" fillOpacity="0.72" />
+    <circle cx="94" cy="48" r="15" fill="url(#bb-jade)" stroke="#FFFFFF" strokeOpacity="0.4" strokeWidth="1.2" />
+    <ellipse cx="89" cy="42" rx="4.5" ry="2.4" transform="rotate(-32 89 42)" fill="#FFFFFF" fillOpacity="0.72" />
+    <circle cx="51" cy="59" r="16" fill="url(#bb-sky)" stroke="#FFFFFF" strokeOpacity="0.4" strokeWidth="1.2" />
+    <ellipse cx="45.5" cy="53" rx="4.8" ry="2.6" transform="rotate(-32 45.5 53)" fill="#FFFFFF" fillOpacity="0.72" />
+    {/* Launcher bubble */}
+    <circle cx="60" cy="96" r="14" fill="url(#bb-red)" stroke="#FFFDF5" strokeWidth="2" />
+    <ellipse cx="55" cy="90.5" rx="4" ry="2.2" transform="rotate(-32 55 90.5)" fill="#FFFFFF" fillOpacity="0.76" />
+  </svg>
+);

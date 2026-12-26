@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { Play, Volume2, VolumeX } from 'lucide-react';
 import {
+  BubbleIcon,
   ChessIcon,
   FreeCellIcon,
   GomokuIcon,
@@ -24,7 +25,8 @@ export type GameId =
   | 'match'
   | 'idiom'
   | 'gomoku'
-  | 'chess';
+  | 'chess'
+  | 'bubble';
 
 interface GameEntry {
   id: GameId;
@@ -42,6 +44,7 @@ const GAMES: GameEntry[] = [
   { id: 'sudoku', name: '经典数独', desc: '数字填格 · 活络脑筋', Icon: SudokuIcon },
   { id: 'match', name: '开心消消乐', desc: '三消闯关 · 色彩明快', Icon: MatchIcon },
   { id: 'idiom', name: '成语填字', desc: '经典成语 · 雅致益智', Icon: IdiomIcon },
+  { id: 'bubble', name: '轻松泡泡龙', desc: '瞄准发射 · 轻松解压', Icon: BubbleIcon },
   { id: 'gomoku', name: '五子棋', desc: '五子连珠 · 轻松上手', Icon: GomokuIcon },
   { id: 'chess', name: '中国象棋', desc: '悠闲对弈 · 轻松下棋', Icon: ChessIcon },
 ];
@@ -144,7 +147,7 @@ export const HomePage: React.FC<HomePageProps> = ({
         <main>
           <div className="section-heading">
             <h2>选择游戏</h2>
-            <span>十款经典 · 点击即玩</span>
+            <span>十一款经典 · 点击即玩</span>
           </div>
 
           <div className="app-grid">

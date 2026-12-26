@@ -12,7 +12,7 @@
 
 .home-container {
   width: 100%;
-  max-width: 1040px;
+  max-width: 980px;
   margin: 0 auto;
   flex: 1;
   display: flex;
@@ -195,10 +195,10 @@
   color: var(--ink-muted);
 }
 
-/* App Icon Grid — symmetrical 5x2 on desktop, 3-col tablet, 2x5 mobile */
+/* App Icon Grid — balanced 4+4+3 on desktop, 3-col tablet, 2-col mobile */
 .app-grid {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 18px;
 }
 

@@ -10,6 +10,7 @@ import { hasSavedMatchGame } from './games/match/engine';
 import { hasSavedIdiomGame } from './games/idiom/engine';
 import { hasSavedGomokuGame } from './games/gomoku/engine';
 import { hasSavedChessGame } from './games/chess/engine';
+import { hasSavedBubbleGame } from './games/bubble/engine';
 import { getSoundEnabled, playCardSelect, setSoundEnabled } from './utils/sound';
 
 const SpiderGame = React.lazy(() =>
@@ -42,6 +43,9 @@ const GomokuGame = React.lazy(() =>
 const ChessGame = React.lazy(() =>
   import('./games/chess/ChessGame').then((m) => ({ default: m.ChessGame }))
 );
+const BubbleGame = React.lazy(() =>
+  import('./games/bubble/BubbleGame').then((m) => ({ default: m.BubbleGame }))
+);
 
 type View = 'home' | GameId;
 
@@ -58,6 +62,7 @@ const VALID_GAME_IDS: GameId[] = [
   'idiom',
   'gomoku',
   'chess',
+  'bubble',
 ];
 
 function readSavedGames(): Record<GameId, boolean> {
@@ -72,6 +77,7 @@ function readSavedGames(): Record<GameId, boolean> {
     idiom: hasSavedIdiomGame(),
     gomoku: hasSavedGomokuGame(),
     chess: hasSavedChessGame(),
+    bubble: hasSavedBubbleGame(),
   };
 }
 
@@ -180,6 +186,7 @@ export const App: React.FC = () => {
           {view === 'idiom' && <IdiomGame {...commonProps} />}
           {view === 'gomoku' && <GomokuGame {...commonProps} />}
           {view === 'chess' && <ChessGame {...commonProps} />}
+          {view === 'bubble' && <BubbleGame {...commonProps} />}
         </Suspense>
       )}
 
