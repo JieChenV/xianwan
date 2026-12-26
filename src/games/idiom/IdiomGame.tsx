@@ -299,7 +299,7 @@ export const IdiomGame: React.FC<IdiomGameProps> = ({
           <div className="id-modal" onClick={(e) => e.stopPropagation()}>
             <h2 className="id-modal-title">开启新的一关</h2>
             <p className="id-modal-sub">
-              内置 {IDIOM_DICT.length} 条吉祥成语，每次开局随机换图形与新成语
+              内置 {IDIOM_DICT.length} 条经典成语，每次开局随机换图形与新成语
             </p>
             <div className="id-diff-list">
               {(['all', 'easy', 'normal', 'hard'] as IdiomDifficulty[]).map((d) => (

@@ -41,7 +41,7 @@ const GAMES: GameEntry[] = [
   { id: 'woodblock', name: '木块拼图', desc: '温润木块 · 解压消除', Icon: WoodBlockIcon },
   { id: 'sudoku', name: '经典数独', desc: '数字填格 · 活络脑筋', Icon: SudokuIcon },
   { id: 'match', name: '开心消消乐', desc: '三消闯关 · 色彩明快', Icon: MatchIcon },
-  { id: 'idiom', name: '成语填字', desc: '吉祥成语 · 雅致益智', Icon: IdiomIcon },
+  { id: 'idiom', name: '成语填字', desc: '经典成语 · 雅致益智', Icon: IdiomIcon },
   { id: 'gomoku', name: '五子棋', desc: '五子连珠 · 轻松上手', Icon: GomokuIcon },
   { id: 'chess', name: '中国象棋', desc: '悠闲对弈 · 轻松下棋', Icon: ChessIcon },
 ];
