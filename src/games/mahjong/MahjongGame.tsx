@@ -11,8 +11,8 @@ import {
 } from 'lucide-react';
 import {
   GridPoint,
-  MAHJONG_SIZE_META,
-  MahjongSize,
+  MAHJONG_DIFF_META,
+  MahjongDifficulty,
   MahjongState,
   TILE_KIND_MAP,
 } from './types';
@@ -53,14 +53,28 @@ export const MahjongGame: React.FC<MahjongGameProps> = ({
   onShowToast,
 }) => {
   const [state, setState] = useState<MahjongState>(
-    () => loadMahjongState() ?? createNewMahjongGame('easy')
+    () => loadMahjongState() ?? createNewMahjongGame('all', { level: 1 })
   );
   const [selected, setSelected] = useState<GridPoint | null>(null);
   const [hintPair, setHintPair] = useState<[GridPoint, GridPoint] | null>(null);
   const [activeLine, setActiveLine] = useState<GridPoint[] | null>(null);
   const [showNewModal, setShowNewModal] = useState(false);
-  const [pickedSize, setPickedSize] = useState<MahjongSize>(state.size);
+  const [pickedDiff, setPickedDiff] = useState<MahjongDifficulty>(state.difficulty);
+  const [wrapSize, setWrapSize] = useState<{ w: number; h: number }>({ w: 560, h: 600 });
+  const boardWrapRef = useRef<HTMLDivElement | null>(null);
   const lineTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const el = boardWrapRef.current;
+    if (!el) return;
+    const measure = () => {
+      setWrapSize({ w: el.clientWidth || 560, h: el.clientHeight || 600 });
+    };
+    measure();
+    const obs = new ResizeObserver(measure);
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
 
   useEffect(() => {
     saveMahjongState(state);
@@ -169,33 +183,43 @@ export const MahjongGame: React.FC<MahjongGameProps> = ({
   }, [state]);
 
   const handleStartNew = useCallback(
-    (size: MahjongSize) => {
-      const fresh = createNewMahjongGame(size);
+    (difficulty: MahjongDifficulty, nextLevel = false) => {
+      const fresh = createNewMahjongGame(difficulty, {
+        level: nextLevel ? state.level + 1 : state.level,
+        excludeShapeId: state.shapeId,
+      });
       setState(fresh);
       setSelected(null);
       setHintPair(null);
       setActiveLine(null);
       setShowNewModal(false);
       playCardSelect();
-      onShowToast(`已开启新局（${MAHJONG_SIZE_META[size].label}）`);
+      onShowToast(`第 ${fresh.level} 关 · 新造型「${fresh.shapeName}」`);
     },
-    [onShowToast]
+    [state.level, state.shapeId, onShowToast]
   );
 
   const lineSvgPoints = useMemo(() => {
     if (!activeLine) return '';
-    // Map padded coords (0..rows+1, 0..cols+1) to SVG viewBox (0..cols, 0..rows)
-    return activeLine
-      .map((pt) => `${pt.c - 0.5},${pt.r - 0.5}`)
-      .join(' ');
+    return activeLine.map((pt) => `${pt.c - 0.5},${pt.r - 0.5}`).join(' ');
   }, [activeLine]);
 
-  // Keep tiles nicely sized to fit vertically inside viewport
-  const boardMaxWidth = useMemo(() => {
-    if (state.rows === 10) return 380;
-    if (state.rows === 8) return 440;
-    return 500;
-  }, [state.rows]);
+  // Mathematically fit every shape (5x7 to 8x8) strictly inside the visible board area
+  const boardFrameWidth = useMemo(() => {
+    const isNarrow = wrapSize.w <= 600;
+    const padOuter = isNarrow ? 20 : 28; // frame padding + border
+    const gap = isNarrow ? 4 : 6;
+    const availW = Math.max(200, wrapSize.w - (isNarrow ? 16 : 24));
+    const availH = Math.max(200, wrapSize.h - (isNarrow ? 18 : 24));
+
+    const maxTileH = (availH - padOuter - gap * (state.rows - 1)) / state.rows;
+    const maxTileW = Math.min(
+      maxTileH * 0.8, // keep 4:5 tile aspect ratio
+      (availW - padOuter - gap * (state.cols - 1)) / state.cols
+    );
+    const frameW = Math.floor(maxTileW * state.cols + gap * (state.cols - 1) + padOuter);
+    return Math.max(200, Math.min(680, frameW));
+  }, [wrapSize, state.rows, state.cols]);
 
   return (
     <div className="mj-shell">
@@ -207,9 +231,7 @@ export const MahjongGame: React.FC<MahjongGameProps> = ({
           </button>
           <div className="mj-title-pill">
             <span>麻将连连看</span>
-            <span className="mj-size-tag">
-              {MAHJONG_SIZE_META[state.size].shortLabel}
-            </span>
+            <span className="mj-size-tag">第 {state.level} 关</span>
           </div>
         </div>
 
@@ -250,7 +272,7 @@ export const MahjongGame: React.FC<MahjongGameProps> = ({
             type="button"
             className="mj-action-btn"
             onClick={() => {
-              setPickedSize(state.size);
+              setPickedDiff(state.difficulty);
               setShowNewModal(true);
             }}
           >
@@ -269,15 +291,16 @@ export const MahjongGame: React.FC<MahjongGameProps> = ({
       </header>
 
       <div className="mj-status-bar">
-        <span>剩余 {state.pairsLeft} 对</span>
-        <span>·</span>
-        <span>点选两张相同麻将（最多转两次弯）即可消除</span>
+        <span className="mj-shape-badge">
+          第 {state.level} 关 · {state.shapeName}
+        </span>
+        <span className="mj-pairs-badge">剩余 {state.pairsLeft} 对</span>
       </div>
 
-      <main className="mj-board-wrap">
-        <div className="mj-board-frame" style={{ maxWidth: `${boardMaxWidth}px` }}>
+      <main className="mj-board-wrap" ref={boardWrapRef}>
+        <div className="mj-board-frame" style={{ width: `${boardFrameWidth}px` }}>
           <div
-            className="mj-grid"
+            className={`mj-grid ${state.cols >= 7 ? 'mj-grid--dense' : ''}`}
             style={{ gridTemplateColumns: `repeat(${state.cols}, minmax(0, 1fr))` }}
           >
             {state.grid.map((row, r) =>
@@ -339,23 +362,23 @@ export const MahjongGame: React.FC<MahjongGameProps> = ({
           aria-modal="true"
         >
           <div className="mj-modal" onClick={(e) => e.stopPropagation()}>
-            <h2 className="mj-modal-title">选择牌局大小</h2>
-            <p className="mj-modal-sub">轻松模式字最大，最适合休闲解闷哦</p>
+            <h2 className="mj-modal-title">开启新的一关</h2>
+            <p className="mj-modal-sub">每次新开一局都会随机换一种吉祥摆盘造型</p>
             <div className="mj-size-list">
-              {(['easy', 'normal', 'hard'] as MahjongSize[]).map((sz) => (
+              {(['all', 'easy', 'normal', 'hard'] as MahjongDifficulty[]).map((diff) => (
                 <button
-                  key={sz}
+                  key={diff}
                   type="button"
                   className={`mj-size-option ${
-                    pickedSize === sz ? 'mj-size-option--active' : ''
+                    pickedDiff === diff ? 'mj-size-option--active' : ''
                   }`}
-                  onClick={() => setPickedSize(sz)}
+                  onClick={() => setPickedDiff(diff)}
                 >
                   <div className="mj-size-option-title">
-                    {MAHJONG_SIZE_META[sz].label}
+                    {MAHJONG_DIFF_META[diff].label}
                   </div>
                   <div className="mj-size-option-desc">
-                    {MAHJONG_SIZE_META[sz].desc}
+                    {MAHJONG_DIFF_META[diff].desc}
                   </div>
                 </button>
               ))}
@@ -371,9 +394,9 @@ export const MahjongGame: React.FC<MahjongGameProps> = ({
               <button
                 type="button"
                 className="mj-btn-primary"
-                onClick={() => handleStartNew(pickedSize)}
+                onClick={() => handleStartNew(pickedDiff, false)}
               >
-                开始新局
+                随机开新局
               </button>
             </div>
           </div>
@@ -386,8 +409,10 @@ export const MahjongGame: React.FC<MahjongGameProps> = ({
             <div className="mj-win-trophy" aria-hidden="true">
               <Trophy size={38} />
             </div>
-            <h2 className="mj-modal-title">全部配对完成！</h2>
-            <p className="mj-modal-sub">眼明手快，真是太厉害啦！</p>
+            <h2 className="mj-modal-title">
+              第 {state.level} 关「{state.shapeName}」完成！
+            </h2>
+            <p className="mj-modal-sub">眼明手快，下一关换个新图形继续玩吧！</p>
             <div className="mj-win-stats">
               <div className="mj-win-stat-box">
                 <span className="mj-win-stat-val">{state.moves}</span>
@@ -407,9 +432,9 @@ export const MahjongGame: React.FC<MahjongGameProps> = ({
               <button
                 type="button"
                 className="mj-btn-primary"
-                onClick={() => handleStartNew(state.size)}
+                onClick={() => handleStartNew(state.difficulty, true)}
               >
-                再来一局
+                下一关（换新图形）
               </button>
             </div>
           </div>

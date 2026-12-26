@@ -1,4 +1,6 @@
-export type MahjongSize = 'easy' | 'normal' | 'hard';
+import { MahjongDifficulty } from './shapes';
+
+export type { MahjongDifficulty };
 
 export type TileCategory = 'wan' | 'tong' | 'tiao' | 'honor';
 
@@ -27,7 +29,10 @@ export interface MahjongSnapshot {
 }
 
 export interface MahjongState extends MahjongSnapshot {
-  size: MahjongSize;
+  difficulty: MahjongDifficulty;
+  level: number;
+  shapeId: string;
+  shapeName: string;
   rows: number;
   cols: number;
   history: MahjongSnapshot[];
@@ -35,30 +40,29 @@ export interface MahjongState extends MahjongSnapshot {
   won: boolean;
 }
 
-export const MAHJONG_SIZE_META: Record<
-  MahjongSize,
-  { label: string; shortLabel: string; rows: number; cols: number; desc: string }
+export const MAHJONG_DIFF_META: Record<
+  MahjongDifficulty,
+  { label: string; shortLabel: string; desc: string }
 > = {
+  all: {
+    label: '随机百变 · 推荐',
+    shortLabel: '百变',
+    desc: '每次新开一关，随机换一种吉祥造型（共 18 种）',
+  },
   easy: {
-    label: '轻松 · 6×6',
+    label: '轻松小盘 · 24-30张',
     shortLabel: '轻松',
-    rows: 6,
-    cols: 6,
-    desc: '共 36 张大字麻将，轻松护眼最舒心',
+    desc: '牌少字大，轻松护眼最舒心',
   },
   normal: {
-    label: '标准 · 8×6',
+    label: '标准中盘 · 34-38张',
     shortLabel: '标准',
-    rows: 8,
-    cols: 6,
-    desc: '共 48 张牌，耐玩又不累',
+    desc: '造型丰富多样，耐玩不累',
   },
   hard: {
-    label: '挑战 · 10×6',
+    label: '挑战大盘 · 40-48张',
     shortLabel: '挑战',
-    rows: 10,
-    cols: 6,
-    desc: '共 60 张牌，满满成就感',
+    desc: '牌多过瘾，满满成就感',
   },
 };
 

@@ -1,12 +1,12 @@
 import {
   GridPoint,
-  MAHJONG_SIZE_META,
-  MahjongSize,
+  MahjongDifficulty,
   MahjongSnapshot,
   MahjongState,
   TILE_KINDS,
   TileCell,
 } from './types';
+import { getShapeById, pickRandomShape } from './shapes';
 
 const STORAGE_KEY = 'xianwan_mahjong_save_v1';
 const MAX_HISTORY = 120;
@@ -227,9 +227,27 @@ export function shuffleRemainingTiles(grid: (TileCell | null)[][]): (TileCell | 
   return next;
 }
 
-export function createNewMahjongGame(size: MahjongSize = 'easy'): MahjongState {
-  const { rows, cols } = MAHJONG_SIZE_META[size];
-  const pairCount = (rows * cols) / 2;
+export function createNewMahjongGame(
+  difficulty: MahjongDifficulty = 'all',
+  options?: { level?: number; excludeShapeId?: string; shapeId?: string }
+): MahjongState {
+  const shape =
+    (options?.shapeId ? getShapeById(options.shapeId) : undefined) ??
+    pickRandomShape(difficulty, options?.excludeShapeId);
+
+  const rows = shape.mask.length;
+  const cols = shape.mask[0].length;
+  const positions: GridPoint[] = [];
+
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      if (shape.mask[r][c] === '#') {
+        positions.push({ r, c });
+      }
+    }
+  }
+
+  const pairCount = Math.floor(positions.length / 2);
 
   // Favor iconic high-contrast tiles first
   const priorityKeys = [
@@ -260,7 +278,6 @@ export function createNewMahjongGame(size: MahjongSize = 'easy'): MahjongState {
 
   const chosenPairs: string[] = [];
   for (let i = 0; i < pairCount; i++) {
-    // Use 4 copies max when board is large, 2 copies on easy
     const poolIdx = i % Math.min(uniqueKeys.length, Math.max(9, Math.ceil(pairCount / 2)));
     chosenPairs.push(uniqueKeys[poolIdx]);
   }
@@ -276,8 +293,9 @@ export function createNewMahjongGame(size: MahjongSize = 'easy'): MahjongState {
     Array.from({ length: cols }, () => null)
   );
   const mixed = shuffle(allCells);
-  for (let i = 0; i < mixed.length; i++) {
-    grid[Math.floor(i / cols)][i % cols] = mixed[i];
+  for (let i = 0; i < pairCount * 2; i++) {
+    const pos = positions[i];
+    grid[pos.r][pos.c] = mixed[i];
   }
 
   if (!findAvailablePair(grid)) {
@@ -285,7 +303,10 @@ export function createNewMahjongGame(size: MahjongSize = 'easy'): MahjongState {
   }
 
   return {
-    size,
+    difficulty,
+    level: options?.level ?? 1,
+    shapeId: shape.id,
+    shapeName: shape.name,
     rows,
     cols,
     grid,
@@ -366,11 +387,29 @@ export function loadMahjongState(): MahjongState | null {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as MahjongState;
+    const parsed = JSON.parse(raw) as Partial<MahjongState>;
     if (!parsed || !Array.isArray(parsed.grid) || parsed.grid.length === 0) {
       return null;
     }
-    return parsed;
+    const diff = parsed.difficulty;
+    const difficulty: MahjongDifficulty =
+      diff === 'all' || diff === 'easy' || diff === 'normal' || diff === 'hard'
+        ? diff
+        : 'all';
+    return {
+      difficulty,
+      level: typeof parsed.level === 'number' && parsed.level >= 1 ? parsed.level : 1,
+      shapeId: typeof parsed.shapeId === 'string' ? parsed.shapeId : 'classic6',
+      shapeName: typeof parsed.shapeName === 'string' ? parsed.shapeName : '方正满盘',
+      rows: parsed.rows ?? parsed.grid.length,
+      cols: parsed.cols ?? parsed.grid[0].length,
+      grid: parsed.grid,
+      moves: parsed.moves ?? 0,
+      pairsLeft: parsed.pairsLeft ?? 0,
+      history: Array.isArray(parsed.history) ? parsed.history : [],
+      elapsedSeconds: parsed.elapsedSeconds ?? 0,
+      won: Boolean(parsed.won),
+    };
   } catch {
     return null;
   }

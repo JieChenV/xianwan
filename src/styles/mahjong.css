@@ -126,22 +126,27 @@
   justify-content: center;
   gap: 10px;
   padding: 8px 12px 2px;
-  font-size: 13px;
+  font-size: 14px;
   color: #f6e1ae;
   text-align: center;
   flex-wrap: nowrap;
 }
 
-.mj-status-bar span:first-child {
-  white-space: nowrap;
-  flex-shrink: 0;
+.mj-shape-badge {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(246, 225, 174, 0.16);
+  border: 1px solid rgba(246, 225, 174, 0.3);
+  color: #fde9b8;
   font-weight: 700;
+  white-space: nowrap;
 }
 
-.mj-status-bar span:last-child {
+.mj-pairs-badge {
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  flex-shrink: 0;
+  font-weight: 600;
+  color: rgba(255, 245, 225, 0.9);
 }
 
 /* Main Board Area */
@@ -156,9 +161,6 @@
 
 .mj-board-frame {
   position: relative;
-  width: 100%;
-  max-width: 560px;
-  max-height: 100%;
   padding: 12px;
   border-radius: 20px;
   background: rgba(34, 14, 10, 0.48);
@@ -169,6 +171,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
 }
 
 .mj-grid {
@@ -239,6 +242,14 @@
   font-size: clamp(10px, 2vw, 13px);
   line-height: 1.1;
   margin-top: 1px;
+}
+
+.mj-grid--dense .mj-tile-main {
+  font-size: clamp(16px, 3.9vw, 26px);
+}
+
+.mj-grid--dense .mj-tile-sub {
+  font-size: clamp(9px, 1.8vw, 12px);
 }
 
 .mj-tile--bai .mj-tile-main {
