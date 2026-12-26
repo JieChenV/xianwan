@@ -12,7 +12,7 @@
 
 .home-container {
   width: 100%;
-  max-width: 920px;
+  max-width: 1040px;
   margin: 0 auto;
   flex: 1;
   display: flex;
@@ -195,11 +195,11 @@
   color: var(--ink-muted);
 }
 
-/* App Icon Grid */
+/* App Icon Grid — symmetrical 5x2 on desktop, 3-col tablet, 2x5 mobile */
 .app-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 22px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 18px;
 }
 
 .app-tile {
@@ -208,8 +208,8 @@
   flex-direction: column;
   align-items: center;
   text-align: center;
-  padding: 26px 16px 22px;
-  border-radius: 26px;
+  padding: 22px 12px 18px;
+  border-radius: 24px;
   background: var(--surface-card);
   border: 1px solid rgba(90, 72, 50, 0.09);
   box-shadow: var(--shadow-soft);
@@ -240,14 +240,14 @@
 }
 
 .app-icon-wrap {
-  width: 108px;
-  height: 108px;
-  border-radius: 26px;
+  width: 96px;
+  height: 96px;
+  border-radius: 24px;
   overflow: hidden;
   box-shadow:
     0 10px 22px rgba(34, 24, 14, 0.16),
     inset 0 1px 1px rgba(255, 255, 255, 0.45);
-  margin-bottom: 16px;
+  margin-bottom: 14px;
   transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -323,6 +323,13 @@
 }
 
 /* Responsive Breakpoints */
+@media (max-width: 920px) {
+  .app-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+}
+
 @media (max-width: 720px) {
   .home-shell {
     padding: max(14px, env(safe-area-inset-top, 14px)) 14px

@@ -2,9 +2,13 @@ import React, { Suspense, useCallback, useRef, useState } from 'react';
 import { GameId, HomePage } from './components/HomePage';
 import { hasSavedSpiderGame } from './games/spider/engine';
 import { hasSavedFreeCellGame } from './games/freecell/engine';
+import { hasSavedKlondikeGame } from './games/klondike/engine';
 import { hasSavedMahjongGame } from './games/mahjong/engine';
+import { hasSavedWoodBlockGame } from './games/woodblock/engine';
 import { hasSavedSudokuGame } from './games/sudoku/engine';
 import { hasSavedMatchGame } from './games/match/engine';
+import { hasSavedIdiomGame } from './games/idiom/engine';
+import { hasSavedGomokuGame } from './games/gomoku/engine';
 import { hasSavedChessGame } from './games/chess/engine';
 import { getSoundEnabled, playCardSelect, setSoundEnabled } from './utils/sound';
 
@@ -14,14 +18,26 @@ const SpiderGame = React.lazy(() =>
 const FreeCellGame = React.lazy(() =>
   import('./games/freecell/FreeCellGame').then((m) => ({ default: m.FreeCellGame }))
 );
+const KlondikeGame = React.lazy(() =>
+  import('./games/klondike/KlondikeGame').then((m) => ({ default: m.KlondikeGame }))
+);
 const MahjongGame = React.lazy(() =>
   import('./games/mahjong/MahjongGame').then((m) => ({ default: m.MahjongGame }))
+);
+const WoodBlockGame = React.lazy(() =>
+  import('./games/woodblock/WoodBlockGame').then((m) => ({ default: m.WoodBlockGame }))
 );
 const SudokuGame = React.lazy(() =>
   import('./games/sudoku/SudokuGame').then((m) => ({ default: m.SudokuGame }))
 );
 const MatchGame = React.lazy(() =>
   import('./games/match/MatchGame').then((m) => ({ default: m.MatchGame }))
+);
+const IdiomGame = React.lazy(() =>
+  import('./games/idiom/IdiomGame').then((m) => ({ default: m.IdiomGame }))
+);
+const GomokuGame = React.lazy(() =>
+  import('./games/gomoku/GomokuGame').then((m) => ({ default: m.GomokuGame }))
 );
 const ChessGame = React.lazy(() =>
   import('./games/chess/ChessGame').then((m) => ({ default: m.ChessGame }))
@@ -31,13 +47,30 @@ type View = 'home' | GameId;
 
 const LAST_PLAYED_KEY = 'xianwan_last_played_game';
 
+const VALID_GAME_IDS: GameId[] = [
+  'spider',
+  'freecell',
+  'klondike',
+  'mahjong',
+  'woodblock',
+  'sudoku',
+  'match',
+  'idiom',
+  'gomoku',
+  'chess',
+];
+
 function readSavedGames(): Record<GameId, boolean> {
   return {
     spider: hasSavedSpiderGame(),
     freecell: hasSavedFreeCellGame(),
+    klondike: hasSavedKlondikeGame(),
     mahjong: hasSavedMahjongGame(),
+    woodblock: hasSavedWoodBlockGame(),
     sudoku: hasSavedSudokuGame(),
     match: hasSavedMatchGame(),
+    idiom: hasSavedIdiomGame(),
+    gomoku: hasSavedGomokuGame(),
     chess: hasSavedChessGame(),
   };
 }
@@ -45,16 +78,7 @@ function readSavedGames(): Record<GameId, boolean> {
 function readLastPlayed(): GameId | null {
   try {
     const val = localStorage.getItem(LAST_PLAYED_KEY) as GameId | null;
-    if (
-      val === 'spider' ||
-      val === 'freecell' ||
-      val === 'mahjong' ||
-      val === 'sudoku' ||
-      val === 'match' ||
-      val === 'chess'
-    ) {
-      return val;
-    }
+    if (val && VALID_GAME_IDS.includes(val)) return val;
     return null;
   } catch {
     return null;
@@ -148,9 +172,13 @@ export const App: React.FC = () => {
         <Suspense fallback={<LoadingView />}>
           {view === 'spider' && <SpiderGame {...commonProps} />}
           {view === 'freecell' && <FreeCellGame {...commonProps} />}
+          {view === 'klondike' && <KlondikeGame {...commonProps} />}
           {view === 'mahjong' && <MahjongGame {...commonProps} />}
+          {view === 'woodblock' && <WoodBlockGame {...commonProps} />}
           {view === 'sudoku' && <SudokuGame {...commonProps} />}
           {view === 'match' && <MatchGame {...commonProps} />}
+          {view === 'idiom' && <IdiomGame {...commonProps} />}
+          {view === 'gomoku' && <GomokuGame {...commonProps} />}
           {view === 'chess' && <ChessGame {...commonProps} />}
         </Suspense>
       )}

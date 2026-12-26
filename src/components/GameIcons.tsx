@@ -149,3 +149,96 @@ export const ChessIcon: React.FC<{ className?: string }> = ({ className }) => (
     </text>
   </svg>
 );
+
+export const WoodBlockIcon: React.FC<{ className?: string }> = ({ className }) => (
+  <svg viewBox="0 0 120 120" className={className} aria-hidden="true">
+    <defs>
+      <linearGradient id="wb-bg" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stopColor="#7A5234" />
+        <stop offset="100%" stopColor="#4A2E1A" />
+      </linearGradient>
+    </defs>
+    <rect width="120" height="120" fill="url(#wb-bg)" />
+    <rect x="18" y="18" width="84" height="84" rx="14" fill="#352012" />
+    {/* L-shaped warm wood blocks */}
+    <rect x="24" y="24" width="22" height="22" rx="5" fill="#E8B874" stroke="#F8DFB4" strokeWidth="1.2" />
+    <rect x="49" y="24" width="22" height="22" rx="5" fill="#E8B874" stroke="#F8DFB4" strokeWidth="1.2" />
+    <rect x="24" y="49" width="22" height="22" rx="5" fill="#C98344" stroke="#EBC094" strokeWidth="1.2" />
+    <rect x="49" y="49" width="22" height="22" rx="5" fill="#C98344" stroke="#EBC094" strokeWidth="1.2" />
+    <rect x="74" y="49" width="22" height="22" rx="5" fill="#D99B58" stroke="#F4D3A1" strokeWidth="1.2" />
+    <rect x="49" y="74" width="22" height="22" rx="5" fill="#C98344" stroke="#EBC094" strokeWidth="1.2" />
+    <rect x="74" y="74" width="22" height="22" rx="5" fill="#E8B874" stroke="#F8DFB4" strokeWidth="1.2" />
+  </svg>
+);
+
+export const GomokuIcon: React.FC<{ className?: string }> = ({ className }) => (
+  <svg viewBox="0 0 120 120" className={className} aria-hidden="true">
+    <defs>
+      <linearGradient id="gm-bg" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stopColor="#E6C282" />
+        <stop offset="100%" stopColor="#BD8F49" />
+      </linearGradient>
+    </defs>
+    <rect width="120" height="120" fill="url(#gm-bg)" />
+    <g stroke="#6E4A24" strokeWidth="2.2">
+      <line x1="20" y1="36" x2="100" y2="36" />
+      <line x1="20" y1="60" x2="100" y2="60" />
+      <line x1="20" y1="84" x2="100" y2="84" />
+      <line x1="36" y1="20" x2="36" y2="100" />
+      <line x1="60" y1="20" x2="60" y2="100" />
+      <line x1="84" y1="20" x2="84" y2="100" />
+    </g>
+    <circle cx="36" cy="36" r="11" fill="#1C2026" />
+    <circle cx="33" cy="32" r="3" fill="#FFFFFF" fillOpacity="0.35" />
+    <circle cx="60" cy="60" r="11" fill="#1C2026" />
+    <circle cx="57" cy="56" r="3" fill="#FFFFFF" fillOpacity="0.35" />
+    <circle cx="84" cy="84" r="11" fill="#1C2026" />
+    <circle cx="81" cy="80" r="3" fill="#FFFFFF" fillOpacity="0.35" />
+    <circle cx="84" cy="36" r="11" fill="#FFFDF8" stroke="#BFB29D" strokeWidth="1.5" />
+    <circle cx="36" cy="84" r="11" fill="#FFFDF8" stroke="#BFB29D" strokeWidth="1.5" />
+  </svg>
+);
+
+export const KlondikeIcon: React.FC<{ className?: string }> = ({ className }) => (
+  <svg viewBox="0 0 120 120" className={className} aria-hidden="true">
+    <defs>
+      <linearGradient id="kl-bg" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stopColor="#26827B" />
+        <stop offset="100%" stopColor="#134C48" />
+      </linearGradient>
+    </defs>
+    <rect width="120" height="120" fill="url(#kl-bg)" />
+    <g transform="rotate(-10 52 66)">
+      <rect x="24" y="26" width="46" height="64" rx="8" fill="#FFFDF8" stroke="#E5DEC9" strokeWidth="1.2" />
+      <text x="32" y="43" fontSize="15" fontWeight="700" fill="#19202C" fontFamily="Georgia, serif">A</text>
+      <text x="32" y="57" fontSize="13" fill="#19202C">♠</text>
+    </g>
+    <g transform="rotate(9 68 62)">
+      <rect x="46" y="24" width="48" height="66" rx="8" fill="#FFFDF9" stroke="#E5DEC9" strokeWidth="1.2" />
+      <text x="54" y="42" fontSize="15" fontWeight="700" fill="#C82232" fontFamily="Georgia, serif">K</text>
+      <text x="70" y="70" textAnchor="middle" fontSize="30" fill="#C82232">♥</text>
+    </g>
+  </svg>
+);
+
+export const IdiomIcon: React.FC<{ className?: string }> = ({ className }) => (
+  <svg viewBox="0 0 120 120" className={className} aria-hidden="true">
+    <defs>
+      <linearGradient id="id-bg" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stopColor="#D6624A" />
+        <stop offset="100%" stopColor="#A63A28" />
+      </linearGradient>
+    </defs>
+    <rect width="120" height="120" fill="url(#id-bg)" />
+    <g fontFamily="'Noto Serif SC', serif" fontWeight="700" fontSize="22" textAnchor="middle">
+      <rect x="18" y="22" width="38" height="38" rx="8" fill="#FFFDF8" />
+      <text x="37" y="49" fill="#3B2A1E">春</text>
+      <rect x="64" y="22" width="38" height="38" rx="8" fill="#E6F5EC" />
+      <text x="83" y="49" fill="#1F6E4E">花</text>
+      <rect x="18" y="66" width="38" height="38" rx="8" fill="#FBEFD3" />
+      <text x="37" y="93" fill="#B8442C">暖</text>
+      <rect x="64" y="66" width="38" height="38" rx="8" fill="#FFFDF8" />
+      <text x="83" y="93" fill="#3B2A1E">开</text>
+    </g>
+  </svg>
+);

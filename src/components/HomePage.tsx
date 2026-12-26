@@ -3,14 +3,28 @@ import { Play, Volume2, VolumeX } from 'lucide-react';
 import {
   ChessIcon,
   FreeCellIcon,
+  GomokuIcon,
+  IdiomIcon,
+  KlondikeIcon,
   MahjongIcon,
   MatchIcon,
   SpiderIcon,
   SudokuIcon,
+  WoodBlockIcon,
 } from './GameIcons';
 import '../styles/home.css';
 
-export type GameId = 'spider' | 'freecell' | 'mahjong' | 'sudoku' | 'match' | 'chess';
+export type GameId =
+  | 'spider'
+  | 'freecell'
+  | 'klondike'
+  | 'mahjong'
+  | 'woodblock'
+  | 'sudoku'
+  | 'match'
+  | 'idiom'
+  | 'gomoku'
+  | 'chess';
 
 interface GameEntry {
   id: GameId;
@@ -20,42 +34,16 @@ interface GameEntry {
 }
 
 const GAMES: GameEntry[] = [
-  {
-    id: 'spider',
-    name: '蜘蛛纸牌',
-    desc: '经典理牌 · 舒心益智',
-    Icon: SpiderIcon,
-  },
-  {
-    id: 'freecell',
-    name: '空当接龙',
-    desc: '步步为营 · 轻松接龙',
-    Icon: FreeCellIcon,
-  },
-  {
-    id: 'mahjong',
-    name: '麻将连连看',
-    desc: '大字麻将 · 配对消除',
-    Icon: MahjongIcon,
-  },
-  {
-    id: 'sudoku',
-    name: '经典数独',
-    desc: '数字填格 · 活络脑筋',
-    Icon: SudokuIcon,
-  },
-  {
-    id: 'match',
-    name: '开心消消乐',
-    desc: '三消闯关 · 色彩明快',
-    Icon: MatchIcon,
-  },
-  {
-    id: 'chess',
-    name: '中国象棋',
-    desc: '悠闲对弈 · 残局解闷',
-    Icon: ChessIcon,
-  },
+  { id: 'spider', name: '蜘蛛纸牌', desc: '经典理牌 · 舒心益智', Icon: SpiderIcon },
+  { id: 'freecell', name: '空当接龙', desc: '步步为营 · 轻松接龙', Icon: FreeCellIcon },
+  { id: 'klondike', name: '经典接龙', desc: '怀旧接龙 · 翻牌解闷', Icon: KlondikeIcon },
+  { id: 'mahjong', name: '麻将连连看', desc: '大字麻将 · 配对消除', Icon: MahjongIcon },
+  { id: 'woodblock', name: '木块拼图', desc: '温润木块 · 解压消除', Icon: WoodBlockIcon },
+  { id: 'sudoku', name: '经典数独', desc: '数字填格 · 活络脑筋', Icon: SudokuIcon },
+  { id: 'match', name: '开心消消乐', desc: '三消闯关 · 色彩明快', Icon: MatchIcon },
+  { id: 'idiom', name: '成语填字', desc: '吉祥成语 · 雅致益智', Icon: IdiomIcon },
+  { id: 'gomoku', name: '五子棋', desc: '五子连珠 · 轻松上手', Icon: GomokuIcon },
+  { id: 'chess', name: '中国象棋', desc: '悠闲对弈 · 残局解闷', Icon: ChessIcon },
 ];
 
 const GAME_NAME_MAP: Record<GameId, string> = Object.fromEntries(
@@ -156,7 +144,7 @@ export const HomePage: React.FC<HomePageProps> = ({
         <main>
           <div className="section-heading">
             <h2>选择游戏</h2>
-            <span>六款经典 · 点击即玩</span>
+            <span>十款经典 · 点击即玩</span>
           </div>
 
           <div className="app-grid">
