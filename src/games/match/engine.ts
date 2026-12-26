@@ -1,6 +1,15 @@
-import { BOARD_SIZE, CellPos, MatchState, MatchTile, SpecialKind, TileType } from './types';
+import {
+  BOARD_SIZE,
+  CellPos,
+  MatchGoal,
+  MatchState,
+  MatchTile,
+  SpecialKind,
+  TileType,
+} from './types';
+import { generateIceGrid, parseMask, pickRandomMap } from './maps';
 
-const STORAGE_KEY = 'xianwan_match_save_v1';
+const STORAGE_KEY = 'xianwan_match_save_v2';
 
 let nextTileId = 1;
 function makeTile(type: TileType, special: SpecialKind = 'none'): MatchTile {
@@ -11,15 +20,16 @@ function randomType(): TileType {
   return Math.floor(Math.random() * 6) as TileType;
 }
 
-export function getLevelConfig(level: number): { targetScore: number; movesLeft: number } {
-  return {
-    targetScore: 600 + (level - 1) * 450,
-    movesLeft: Math.min(28, 25 + Math.floor((level - 1) / 2)),
-  };
-}
-
 function cloneBoard(board: (MatchTile | null)[][]): (MatchTile | null)[][] {
   return board.map((row) => row.map((t) => (t ? { ...t } : null)));
+}
+
+function cloneIce(ice: number[][]): number[][] {
+  return ice.map((row) => [...row]);
+}
+
+function emptyIce(): number[][] {
+  return Array.from({ length: BOARD_SIZE }, () => Array(BOARD_SIZE).fill(0));
 }
 
 interface Run {
@@ -31,7 +41,6 @@ interface Run {
 export function findMatchRuns(board: (MatchTile | null)[][]): Run[] {
   const runs: Run[] = [];
 
-  // Horizontal runs
   for (let r = 0; r < BOARD_SIZE; r++) {
     let c = 0;
     while (c < BOARD_SIZE) {
@@ -53,7 +62,6 @@ export function findMatchRuns(board: (MatchTile | null)[][]): Run[] {
     }
   }
 
-  // Vertical runs
   for (let c = 0; c < BOARD_SIZE; c++) {
     let r = 0;
     while (r < BOARD_SIZE) {
@@ -108,25 +116,28 @@ export function findValidSwap(board: (MatchTile | null)[][]): [CellPos, CellPos]
   return null;
 }
 
-export function createInitialBoard(): (MatchTile | null)[][] {
-  for (let attempt = 0; attempt < 20; attempt++) {
+export function createInitialBoard(mask: boolean[][]): (MatchTile | null)[][] {
+  for (let attempt = 0; attempt < 30; attempt++) {
     const board: (MatchTile | null)[][] = Array.from({ length: BOARD_SIZE }, () =>
       Array.from({ length: BOARD_SIZE }, () => null)
     );
     for (let r = 0; r < BOARD_SIZE; r++) {
       for (let c = 0; c < BOARD_SIZE; c++) {
+        if (!mask[r][c]) continue;
         const forbidden = new Set<number>();
         if (
           c >= 2 &&
-          board[r][c - 1]?.type === board[r][c - 2]?.type &&
-          board[r][c - 1]
+          board[r][c - 1] &&
+          board[r][c - 2] &&
+          board[r][c - 1]!.type === board[r][c - 2]!.type
         ) {
           forbidden.add(board[r][c - 1]!.type);
         }
         if (
           r >= 2 &&
-          board[r - 1][c]?.type === board[r - 2][c]?.type &&
-          board[r - 1][c]
+          board[r - 1][c] &&
+          board[r - 2][c] &&
+          board[r - 1][c]!.type === board[r - 2][c]!.type
         ) {
           forbidden.add(board[r - 1][c]!.type);
         }
@@ -139,19 +150,25 @@ export function createInitialBoard(): (MatchTile | null)[][] {
     }
     if (findValidSwap(board)) return board;
   }
-  return Array.from({ length: BOARD_SIZE }, () =>
-    Array.from({ length: BOARD_SIZE }, () => makeTile(randomType()))
+
+  return Array.from({ length: BOARD_SIZE }, (_, r) =>
+    Array.from({ length: BOARD_SIZE }, (__, c) =>
+      mask[r][c] ? makeTile(randomType()) : null
+    )
   );
 }
 
-export function shuffleMatchBoard(board: (MatchTile | null)[][]): (MatchTile | null)[][] {
+export function shuffleMatchBoard(
+  board: (MatchTile | null)[][],
+  mask: boolean[][]
+): (MatchTile | null)[][] {
   const flat: TileType[] = [];
   for (let r = 0; r < BOARD_SIZE; r++) {
     for (let c = 0; c < BOARD_SIZE; c++) {
-      if (board[r][c]) flat.push(board[r][c]!.type);
+      if (mask[r][c] && board[r][c]) flat.push(board[r][c]!.type);
     }
   }
-  if (flat.length < 2) return createInitialBoard();
+  if (flat.length < 2) return createInitialBoard(mask);
 
   for (let attempt = 0; attempt < 30; attempt++) {
     const copy = cloneBoard(board);
@@ -162,8 +179,10 @@ export function shuffleMatchBoard(board: (MatchTile | null)[][]): (MatchTile | n
     let idx = 0;
     for (let r = 0; r < BOARD_SIZE; r++) {
       for (let c = 0; c < BOARD_SIZE; c++) {
-        if (copy[r][c]) {
+        if (mask[r][c] && copy[r][c]) {
           copy[r][c] = makeTile(flat[idx++], copy[r][c]!.special);
+        } else {
+          copy[r][c] = null;
         }
       }
     }
@@ -171,17 +190,113 @@ export function shuffleMatchBoard(board: (MatchTile | null)[][]): (MatchTile | n
       return copy;
     }
   }
-  return createInitialBoard();
+  return createInitialBoard(mask);
 }
 
-export function createNewMatchGame(level = 1): MatchState {
-  const { targetScore, movesLeft } = getLevelConfig(level);
+function pickRandomGoalType(exclude?: MatchGoal['type']): MatchGoal['type'] {
+  const weighted: MatchGoal['type'][] = [
+    'collect',
+    'collect',
+    'ice',
+    'ice',
+    'score',
+  ];
+  const pool = exclude ? weighted.filter((t) => t !== exclude) : weighted;
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+export function createNewMatchGame(
+  level = 1,
+  options?: { excludeMapId?: string; excludeGoalType?: MatchGoal['type'] }
+): MatchState {
+  const mapDef = pickRandomMap(options?.excludeMapId);
+  const mask = parseMask(mapDef.mask);
+  const goalType = pickRandomGoalType(options?.excludeGoalType);
+
+  let ice = emptyIce();
+  let goal: MatchGoal;
+  let moves = 25;
+
+  if (goalType === 'collect') {
+    const allTypes: TileType[] = [0, 1, 2, 3, 4, 5];
+    for (let i = allTypes.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [allTypes[i], allTypes[j]] = [allTypes[j], allTypes[i]];
+    }
+    const baseTarget = 12 + Math.min(10, Math.floor(level * 1.1));
+    goal = {
+      type: 'collect',
+      items: [
+        {
+          tileType: allTypes[0],
+          target: baseTarget + Math.floor(Math.random() * 4),
+          collected: 0,
+        },
+        {
+          tileType: allTypes[1],
+          target: baseTarget + Math.floor(Math.random() * 4),
+          collected: 0,
+        },
+      ],
+    };
+    moves = 24 + Math.floor(Math.random() * 5); // 24..28
+  } else if (goalType === 'ice') {
+    const desiredIce = 10 + Math.min(8, Math.floor(level * 0.8)) + Math.floor(Math.random() * 3);
+    const built = generateIceGrid(mask, desiredIce);
+    ice = built.ice;
+    goal = {
+      type: 'ice',
+      total: built.total,
+      cleared: 0,
+    };
+    moves = 24 + Math.floor(Math.random() * 5); // 24..28
+  } else {
+    const target = 650 + Math.min(950, (level - 1) * 140) + Math.floor(Math.random() * 4) * 50;
+    goal = { type: 'score', target };
+    moves = 24 + Math.floor(Math.random() * 4); // 24..27
+  }
+
   return {
     level,
+    mapId: mapDef.id,
+    mapName: mapDef.name,
+    mask,
+    ice,
+    initialIce: cloneIce(ice),
+    goal,
     score: 0,
-    targetScore,
-    movesLeft,
-    board: createInitialBoard(),
+    initialMoves: moves,
+    movesLeft: moves,
+    board: createInitialBoard(mask),
+    won: false,
+    lost: false,
+  };
+}
+
+export function retryMatchLevel(state: MatchState): MatchState {
+  let resetGoal: MatchGoal;
+  if (state.goal.type === 'collect') {
+    resetGoal = {
+      type: 'collect',
+      items: state.goal.items.map((it) => ({ ...it, collected: 0 })),
+    };
+  } else if (state.goal.type === 'ice') {
+    resetGoal = {
+      type: 'ice',
+      total: state.goal.total,
+      cleared: 0,
+    };
+  } else {
+    resetGoal = { ...state.goal };
+  }
+
+  return {
+    ...state,
+    ice: cloneIce(state.initialIce),
+    goal: resetGoal,
+    score: 0,
+    movesLeft: state.initialMoves,
+    board: createInitialBoard(state.mask),
     won: false,
     lost: false,
   };
@@ -190,24 +305,33 @@ export function createNewMatchGame(level = 1): MatchState {
 export interface ResolveStepResult {
   clearedKeys: Set<string>;
   nextBoard: (MatchTile | null)[][];
+  nextIce: number[][];
   gainedScore: number;
+  clearedByType: Record<TileType, number>;
+  iceCleared: number;
   hadMatches: boolean;
 }
 
 /**
- * Resolves one match-clear + gravity + refill wave.
+ * Resolves one match-clear + frost shatter + shaped gravity + refill wave.
  */
 export function resolveBoardStep(
   board: (MatchTile | null)[][],
+  mask: boolean[][],
+  ice: number[][],
   comboMultiplier = 1,
   swapTargets: CellPos[] = []
 ): ResolveStepResult {
+  const emptyCounts: Record<TileType, number> = { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
   const runs = findMatchRuns(board);
   if (runs.length === 0) {
     return {
       clearedKeys: new Set(),
       nextBoard: board,
+      nextIce: ice,
       gainedScore: 0,
+      clearedByType: emptyCounts,
+      iceCleared: 0,
       hadMatches: false,
     };
   }
@@ -223,9 +347,7 @@ export function resolveBoardStep(
       toClear.add(k);
       cellHits.set(k, (cellHits.get(k) ?? 0) + 1);
     }
-
     if (run.cells.length >= 4) {
-      // Pick swap target inside run if present, otherwise middle cell
       const anchor =
         run.cells.find((p) =>
           swapTargets.some((t) => t.r === p.r && t.c === p.c)
@@ -236,7 +358,6 @@ export function resolveBoardStep(
     }
   }
 
-  // Intersecting L/T matches create a 3x3 bomb
   for (const [k, count] of cellHits.entries()) {
     if (count >= 2) {
       const [r, c] = k.split(',').map(Number);
@@ -247,7 +368,7 @@ export function resolveBoardStep(
     }
   }
 
-  // Expand existing special tiles triggered inside toClear
+  // Expand existing special tiles strictly within playable mask cells
   const queue = Array.from(toClear);
   const triggered = new Set<string>();
   while (queue.length > 0) {
@@ -261,6 +382,7 @@ export function resolveBoardStep(
 
     if (tile.special === 'row') {
       for (let cc = 0; cc < BOARD_SIZE; cc++) {
+        if (!mask[r][cc]) continue;
         const nk = keyOf(r, cc);
         if (!toClear.has(nk)) {
           toClear.add(nk);
@@ -269,6 +391,7 @@ export function resolveBoardStep(
       }
     } else if (tile.special === 'col') {
       for (let rr = 0; rr < BOARD_SIZE; rr++) {
+        if (!mask[rr][c]) continue;
         const nk = keyOf(rr, c);
         if (!toClear.has(nk)) {
           toClear.add(nk);
@@ -280,7 +403,13 @@ export function resolveBoardStep(
         for (let dc = -1; dc <= 1; dc++) {
           const rr = r + dr;
           const cc = c + dc;
-          if (rr >= 0 && rr < BOARD_SIZE && cc >= 0 && cc < BOARD_SIZE) {
+          if (
+            rr >= 0 &&
+            rr < BOARD_SIZE &&
+            cc >= 0 &&
+            cc < BOARD_SIZE &&
+            mask[rr][cc]
+          ) {
             const nk = keyOf(rr, cc);
             if (!toClear.has(nk)) {
               toClear.add(nk);
@@ -293,8 +422,20 @@ export function resolveBoardStep(
   }
 
   const nextBoard = cloneBoard(board);
+  const nextIce = cloneIce(ice);
+  const clearedByType: Record<TileType, number> = { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+  let iceCleared = 0;
+
   for (const k of toClear) {
     const [r, c] = k.split(',').map(Number);
+    const oldTile = board[r][c];
+    if (oldTile) {
+      clearedByType[oldTile.type]++;
+    }
+    if (nextIce[r][c] > 0) {
+      nextIce[r][c] = 0;
+      iceCleared++;
+    }
     const spawn = specialsToSpawn.get(k);
     if (spawn) {
       nextBoard[r][c] = makeTile(spawn.type, spawn.special);
@@ -303,21 +444,27 @@ export function resolveBoardStep(
     }
   }
 
-  // Gravity & refill column by column
+  // Shaped gravity: compact surviving tiles downward across empty cutout gaps
   for (let c = 0; c < BOARD_SIZE; c++) {
-    let writeR = BOARD_SIZE - 1;
-    for (let r = BOARD_SIZE - 1; r >= 0; r--) {
+    const activeRows: number[] = [];
+    for (let r = 0; r < BOARD_SIZE; r++) {
+      if (mask[r][c]) activeRows.push(r);
+    }
+    const surviving: MatchTile[] = [];
+    for (let i = activeRows.length - 1; i >= 0; i--) {
+      const r = activeRows[i];
       if (nextBoard[r][c] !== null) {
-        if (writeR !== r) {
-          nextBoard[writeR][c] = nextBoard[r][c];
-          nextBoard[r][c] = null;
-        }
-        writeR--;
+        surviving.push(nextBoard[r][c]!);
       }
     }
-    while (writeR >= 0) {
-      nextBoard[writeR][c] = makeTile(randomType());
-      writeR--;
+    let writeIdx = activeRows.length - 1;
+    for (const tile of surviving) {
+      nextBoard[activeRows[writeIdx]][c] = tile;
+      writeIdx--;
+    }
+    while (writeIdx >= 0) {
+      nextBoard[activeRows[writeIdx]][c] = makeTile(randomType());
+      writeIdx--;
     }
   }
 
@@ -326,8 +473,38 @@ export function resolveBoardStep(
   return {
     clearedKeys: toClear,
     nextBoard,
+    nextIce,
     gainedScore,
+    clearedByType,
+    iceCleared,
     hadMatches: true,
+  };
+}
+
+export function applyWaveProgress(
+  goal: MatchGoal,
+  nextScore: number,
+  clearedByType: Record<TileType, number>,
+  iceCleared: number
+): { goal: MatchGoal; achieved: boolean } {
+  if (goal.type === 'collect') {
+    const items = goal.items.map((it) => ({
+      ...it,
+      collected: Math.min(it.target, it.collected + (clearedByType[it.tileType] ?? 0)),
+    }));
+    const achieved = items.every((it) => it.collected >= it.target);
+    return { goal: { type: 'collect', items }, achieved };
+  }
+  if (goal.type === 'ice') {
+    const cleared = Math.min(goal.total, goal.cleared + iceCleared);
+    return {
+      goal: { type: 'ice', total: goal.total, cleared },
+      achieved: cleared >= goal.total,
+    };
+  }
+  return {
+    goal,
+    achieved: nextScore >= goal.target,
   };
 }
 
@@ -344,7 +521,15 @@ export function loadMatchState(): MatchState | null {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as MatchState;
-    if (!parsed || !Array.isArray(parsed.board) || parsed.board.length !== BOARD_SIZE) {
+    if (
+      !parsed ||
+      !Array.isArray(parsed.board) ||
+      parsed.board.length !== BOARD_SIZE ||
+      !Array.isArray(parsed.mask) ||
+      !Array.isArray(parsed.ice) ||
+      !parsed.goal ||
+      typeof parsed.mapName !== 'string'
+    ) {
       return null;
     }
     return parsed;
@@ -355,5 +540,5 @@ export function loadMatchState(): MatchState | null {
 
 export function hasSavedMatchGame(): boolean {
   const saved = loadMatchState();
-  return saved !== null && !saved.won && !saved.lost && saved.score > 0;
+  return saved !== null && !saved.won && !saved.lost && saved.movesLeft < saved.initialMoves;
 }

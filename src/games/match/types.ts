@@ -13,10 +13,27 @@ export interface CellPos {
   c: number;
 }
 
+export interface CollectItem {
+  tileType: TileType;
+  target: number;
+  collected: number;
+}
+
+export type MatchGoal =
+  | { type: 'score'; target: number }
+  | { type: 'collect'; items: CollectItem[] }
+  | { type: 'ice'; total: number; cleared: number };
+
 export interface MatchState {
   level: number;
+  mapId: string;
+  mapName: string;
+  mask: boolean[][];
+  ice: number[][];
+  initialIce: number[][];
+  goal: MatchGoal;
   score: number;
-  targetScore: number;
+  initialMoves: number;
   movesLeft: number;
   board: (MatchTile | null)[][];
   won: boolean;
