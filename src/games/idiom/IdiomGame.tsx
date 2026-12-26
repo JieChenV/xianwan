@@ -1,24 +1,24 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   ArrowLeft,
-  Grid2x2,
   Lightbulb,
+  PlusCircle,
   Trophy,
   Undo2,
   Volume2,
   VolumeX,
 } from 'lucide-react';
-import { IDIOM_LEVELS } from './levels';
-import { IdiomState } from './types';
+import { IDIOM_DICT } from './dictionary';
+import { IDIOM_DIFF_META, IdiomDifficulty, IdiomState } from './types';
 import {
   applyIdiomHint,
-  buildLevelState,
   cellKey,
   clearUnlockedCell,
+  createEndlessIdiomLevel,
   findNextBlankKey,
-  getLevelDef,
   loadIdiomState,
   placeCharFromTray,
+  retryIdiomLevel,
   saveIdiomState,
   undoIdiom,
 } from './engine';
@@ -38,7 +38,10 @@ interface IdiomGameProps {
   onShowToast: (msg: string) => void;
 }
 
-const LEVELS_PER_PAGE = 15;
+function findFirstBlank(s: IdiomState): string | null {
+  const found = Object.entries(s.cells).find(([, c]) => !c.locked && !c.value);
+  return found ? found[0] : null;
+}
 
 export const IdiomGame: React.FC<IdiomGameProps> = ({
   soundEnabled,
@@ -47,31 +50,18 @@ export const IdiomGame: React.FC<IdiomGameProps> = ({
   onShowToast,
 }) => {
   const [state, setState] = useState<IdiomState>(
-    () => loadIdiomState() ?? buildLevelState(0, [])
+    () => loadIdiomState() ?? createEndlessIdiomLevel('all', { level: 1 })
   );
   const [selectedKey, setSelectedKey] = useState<string | null>(() => {
-    const initial = loadIdiomState() ?? buildLevelState(0, []);
-    const firstBlank = Object.entries(initial.cells).find(
-      ([, cell]) => !cell.locked && !cell.value
-    );
-    return firstBlank ? firstBlank[0] : null;
+    const initial = loadIdiomState() ?? createEndlessIdiomLevel('all', { level: 1 });
+    return findFirstBlank(initial);
   });
-  const [showLevelModal, setShowLevelModal] = useState(false);
-  const [modalPage, setModalPage] = useState<number>(0);
-
-  const level = getLevelDef(state.levelIndex);
-  const totalPages = Math.ceil(IDIOM_LEVELS.length / LEVELS_PER_PAGE);
-  const pageStart = modalPage * LEVELS_PER_PAGE;
-  const pageLevels = IDIOM_LEVELS.slice(pageStart, pageStart + LEVELS_PER_PAGE);
+  const [showNewModal, setShowNewModal] = useState(false);
+  const [pickedDiff, setPickedDiff] = useState<IdiomDifficulty>(state.difficulty);
 
   useEffect(() => {
     saveIdiomState(state);
   }, [state]);
-
-  const selectFirstBlank = useCallback((s: IdiomState) => {
-    const found = Object.entries(s.cells).find(([, c]) => !c.locked && !c.value);
-    setSelectedKey(found ? found[0] : null);
-  }, []);
 
   const handleTileClick = (key: string) => {
     const cell = state.cells[key];
@@ -82,7 +72,6 @@ export const IdiomGame: React.FC<IdiomGameProps> = ({
     }
 
     if (selectedKey === key && cell.value) {
-      // Tapping a filled unlocked cell clears it back to tray
       const next = clearUnlockedCell(state, key);
       if (next) {
         playCardSelect();
@@ -98,12 +87,12 @@ export const IdiomGame: React.FC<IdiomGameProps> = ({
   const handleTrayCharClick = (trayUid: string) => {
     let target = selectedKey;
     if (!target || !state.cells[target] || state.cells[target].locked) {
-      const blank = Object.entries(state.cells).find(([, c]) => !c.locked && !c.value);
+      const blank = findFirstBlank(state);
       if (!blank) {
         onShowToast('请先点选一个空格或错误格子哦');
         return;
       }
-      target = blank[0];
+      target = blank;
     }
 
     const res = placeCharFromTray(state, target, trayUid);
@@ -120,8 +109,7 @@ export const IdiomGame: React.FC<IdiomGameProps> = ({
       playCardMove();
     }
 
-    const nextBlank = findNextBlankKey(res.state, target);
-    setSelectedKey(nextBlank);
+    setSelectedKey(findNextBlankKey(res.state, target));
   };
 
   const handleHint = () => {
@@ -150,14 +138,32 @@ export const IdiomGame: React.FC<IdiomGameProps> = ({
     setState(prev);
   };
 
-  const handleJumpLevel = (idx: number) => {
-    const fresh = buildLevelState(idx, state.completedLevels);
+  const handleRetryCurrent = () => {
+    const fresh = retryIdiomLevel(state);
     setState(fresh);
-    selectFirstBlank(fresh);
-    setShowLevelModal(false);
+    setSelectedKey(findFirstBlank(fresh));
+    setShowNewModal(false);
     playCardSelect();
-    onShowToast(`第 ${idx + 1} 关：${IDIOM_LEVELS[idx].title}`);
+    onShowToast(`已重置第 ${fresh.level} 关「${fresh.shapeName}」`);
   };
+
+  const handleStartNew = useCallback(
+    (difficulty: IdiomDifficulty, nextLevel: boolean) => {
+      const fresh = createEndlessIdiomLevel(difficulty, {
+        level: nextLevel ? state.level + 1 : state.level,
+        excludeShapeId: state.shapeId,
+        solvedCount: state.solvedCount,
+        learnedIdioms: state.learnedIdioms,
+        recentIdioms: state.recentIdioms,
+      });
+      setState(fresh);
+      setSelectedKey(findFirstBlank(fresh));
+      setShowNewModal(false);
+      playCardSelect();
+      onShowToast(`第 ${fresh.level} 关 · 新图形「${fresh.shapeName}」`);
+    },
+    [state, onShowToast]
+  );
 
   return (
     <div className="id-shell">
@@ -169,7 +175,7 @@ export const IdiomGame: React.FC<IdiomGameProps> = ({
           </button>
           <div className="id-title-pill">
             <span>成语填字</span>
-            <span className="id-level-tag">第 {state.levelIndex + 1} 关</span>
+            <span className="id-level-tag">第 {state.level} 关</span>
           </div>
         </div>
 
@@ -191,12 +197,12 @@ export const IdiomGame: React.FC<IdiomGameProps> = ({
             type="button"
             className="id-action-btn"
             onClick={() => {
-              setModalPage(Math.floor(state.levelIndex / LEVELS_PER_PAGE));
-              setShowLevelModal(true);
+              setPickedDiff(state.difficulty);
+              setShowNewModal(true);
             }}
           >
-            <Grid2x2 size={17} />
-            <span>选关</span>
+            <PlusCircle size={17} />
+            <span>新局</span>
           </button>
           <button
             type="button"
@@ -212,25 +218,24 @@ export const IdiomGame: React.FC<IdiomGameProps> = ({
       <main className="id-main">
         <div className="id-level-banner">
           <span>
-            第 {state.levelIndex + 1} / {IDIOM_LEVELS.length} 关 ·{' '}
-            <strong>{level.title}</strong>
+            第 {state.level} 关 · <strong>{state.shapeName}</strong>
           </span>
-          <span>
-            已通 {state.completedLevels.length} 关
+          <span className="id-banner-stats">
+            已通 {state.solvedCount} 关 · 集齐 {state.learnedIdioms.length} 词
           </span>
         </div>
 
         <div className="id-grid-wrap">
           <div
-            className={`id-grid ${level.cols >= 8 ? 'id-grid--dense' : ''}`}
+            className={`id-grid ${state.cols >= 8 ? 'id-grid--dense' : ''}`}
             style={{
-              gridTemplateColumns: `repeat(${level.cols}, minmax(0, 1fr))`,
+              gridTemplateColumns: `repeat(${state.cols}, minmax(0, 1fr))`,
             }}
             role="grid"
             aria-label="成语填字棋盘"
           >
-            {Array.from({ length: level.rows }).map((_, r) =>
-              Array.from({ length: level.cols }).map((__, c) => {
+            {Array.from({ length: state.rows }).map((_, r) =>
+              Array.from({ length: state.cols }).map((__, c) => {
                 const k = cellKey(r, c);
                 const cell = state.cells[k];
                 if (!cell) {
@@ -284,69 +289,54 @@ export const IdiomGame: React.FC<IdiomGameProps> = ({
         </section>
       </main>
 
-      {showLevelModal && (
+      {showNewModal && (
         <div
           className="id-modal-backdrop"
-          onClick={() => setShowLevelModal(false)}
+          onClick={() => setShowNewModal(false)}
           role="dialog"
           aria-modal="true"
         >
           <div className="id-modal" onClick={(e) => e.stopPropagation()}>
-            <h2 className="id-modal-title">选择关卡</h2>
+            <h2 className="id-modal-title">开启新的一关</h2>
             <p className="id-modal-sub">
-              共 {IDIOM_LEVELS.length} 关吉祥成语（已通 {state.completedLevels.length} 关）
+              内置 {IDIOM_DICT.length} 条吉祥成语，每次开局随机换图形与新成语
             </p>
-            <div className="id-page-tabs" role="tablist" aria-label="关卡分组">
-              {Array.from({ length: totalPages }).map((_, p) => {
-                const startNum = p * LEVELS_PER_PAGE + 1;
-                const endNum = Math.min(IDIOM_LEVELS.length, (p + 1) * LEVELS_PER_PAGE);
-                return (
-                  <button
-                    key={p}
-                    type="button"
-                    role="tab"
-                    aria-selected={modalPage === p}
-                    className={`id-page-tab ${modalPage === p ? 'id-page-tab--active' : ''}`}
-                    onClick={() => setModalPage(p)}
-                  >
-                    {startNum}-{endNum}
-                  </button>
-                );
-              })}
+            <div className="id-diff-list">
+              {(['all', 'easy', 'normal', 'hard'] as IdiomDifficulty[]).map((d) => (
+                <button
+                  key={d}
+                  type="button"
+                  className={`id-diff-option ${
+                    pickedDiff === d ? 'id-diff-option--active' : ''
+                  }`}
+                  onClick={() => setPickedDiff(d)}
+                >
+                  <div className="id-diff-title">{IDIOM_DIFF_META[d].label}</div>
+                  <div className="id-diff-desc">{IDIOM_DIFF_META[d].desc}</div>
+                </button>
+              ))}
             </div>
-            <div className="id-level-grid">
-              {pageLevels.map((lv, offset) => {
-                const idx = pageStart + offset;
-                const done = state.completedLevels.includes(idx);
-                const active = state.levelIndex === idx;
-                return (
-                  <button
-                    key={lv.id}
-                    type="button"
-                    className={[
-                      'id-lvl-btn',
-                      active ? 'id-lvl-btn--active' : '',
-                      done ? 'id-lvl-btn--done' : '',
-                    ]
-                      .filter(Boolean)
-                      .join(' ')}
-                    onClick={() => handleJumpLevel(idx)}
-                  >
-                    <span className="id-lvl-num">
-                      第 {lv.id} 关 {done ? '✓' : ''}
-                    </span>
-                    <span className="id-lvl-name">{lv.title}</span>
-                  </button>
-                );
-              })}
-            </div>
-            <div className="id-modal-actions">
+            <div className="id-modal-actions id-modal-actions--wrap">
+              <button
+                type="button"
+                className="id-btn-primary"
+                onClick={() => handleStartNew(pickedDiff, false)}
+              >
+                随机开新局
+              </button>
               <button
                 type="button"
                 className="id-btn-secondary"
-                onClick={() => setShowLevelModal(false)}
+                onClick={handleRetryCurrent}
               >
-                关闭
+                重玩本关
+              </button>
+              <button
+                type="button"
+                className="id-btn-secondary"
+                onClick={() => setShowNewModal(false)}
+              >
+                继续当前局
               </button>
             </div>
           </div>
@@ -359,10 +349,12 @@ export const IdiomGame: React.FC<IdiomGameProps> = ({
             <div className="id-win-trophy" aria-hidden="true">
               <Trophy size={36} />
             </div>
-            <h2 className="id-modal-title">妙笔生花，本关通关！</h2>
+            <h2 className="id-modal-title">
+              第 {state.level} 关「{state.shapeName}」通关！
+            </h2>
             <p className="id-modal-sub">本关成语含义：</p>
             <div className="id-meaning-list">
-              {level.words.map((w) => (
+              {state.words.map((w) => (
                 <div key={w.text} className="id-meaning-item">
                   <strong>{w.text}</strong>
                   <span>{w.meaning}</span>
@@ -376,11 +368,9 @@ export const IdiomGame: React.FC<IdiomGameProps> = ({
               <button
                 type="button"
                 className="id-btn-primary"
-                onClick={() =>
-                  handleJumpLevel((state.levelIndex + 1) % IDIOM_LEVELS.length)
-                }
+                onClick={() => handleStartNew(state.difficulty, true)}
               >
-                {state.levelIndex + 1 < IDIOM_LEVELS.length ? '进入下一关' : '重温第 1 关'}
+                下一关（随机新图形）
               </button>
             </div>
           </div>
