@@ -97,9 +97,12 @@ export const WoodBlockGame: React.FC<WoodBlockGameProps> = ({
   const [hint, setHint] = useState<WoodBlockPlacement | null>(null);
   const [flashingCells, setFlashingCells] = useState<Set<string>>(new Set());
   const [comboBanner, setComboBanner] = useState<string | null>(null);
+  const [floatGain, setFloatGain] = useState<string | null>(null);
+  const [bestBroken, setBestBroken] = useState(false);
   const [drag, setDrag] = useState<DragState | null>(null);
   const gridRef = useRef<HTMLDivElement | null>(null);
   const suppressClickRef = useRef(false);
+  const prevBestRef = useRef<number>(state.bestScore);
 
   useEffect(() => {
     saveWoodBlockState(state);
@@ -138,30 +141,44 @@ export const WoodBlockGame: React.FC<WoodBlockGameProps> = ({
       setHint(null);
       setSelectedTrayIdx(null);
 
+      const gained = res.state.score - state.score;
+      if (gained > 0) {
+        setFloatGain(`+${gained}`);
+        window.setTimeout(() => setFloatGain(null), 950);
+      }
+
       if (res.clearedLines > 0) {
         setFlashingCells(res.clearedCells);
         setComboBanner(
-          res.clearedLines >= 2
-            ? `连消 ${res.clearedLines} 行！`
-            : '消除成功！'
+          res.clearedLines >= 3
+            ? `🎉 超级连消 ${res.clearedLines} 行！`
+            : res.clearedLines === 2
+              ? '🔥 连消 2 行！'
+              : '✨ 消除成功！'
         );
         playCombo(res.clearedLines + 1);
-        window.setTimeout(() => setFlashingCells(new Set()), 220);
-        window.setTimeout(() => setComboBanner(null), 680);
+        window.setTimeout(() => setFlashingCells(new Set()), 320);
+        window.setTimeout(() => setComboBanner(null), 1250);
       } else {
         playChessMove();
       }
 
       if (res.state.gameOver) {
         playGentleNudge();
-      } else if (res.state.score >= 1000 && state.score < 1000) {
+      } else if (
+        !bestBroken &&
+        prevBestRef.current > 0 &&
+        res.state.score > prevBestRef.current
+      ) {
+        setBestBroken(true);
         playWinFanfare();
+        onShowToast('🏆 太棒了！打破最高分纪录！');
       }
 
       setState(res.state);
       return true;
     },
-    [state]
+    [state, bestBroken, onShowToast]
   );
 
   const handleTrayPointerDown = (
@@ -279,11 +296,15 @@ export const WoodBlockGame: React.FC<WoodBlockGameProps> = ({
   };
 
   const handleNewGame = () => {
-    setState(createNewWoodBlockGame());
+    const fresh = createNewWoodBlockGame();
+    prevBestRef.current = fresh.bestScore;
+    setBestBroken(false);
+    setState(fresh);
     setSelectedTrayIdx(null);
     setHint(null);
     setFlashingCells(new Set());
     setComboBanner(null);
+    setFloatGain(null);
     playCardSelect();
   };
 
@@ -423,6 +444,12 @@ export const WoodBlockGame: React.FC<WoodBlockGameProps> = ({
           {comboBanner && (
             <div className="wb-combo-banner" key={comboBanner}>
               {comboBanner}
+            </div>
+          )}
+
+          {floatGain && !comboBanner && (
+            <div className="wb-float-gain" key={`${state.score}-${floatGain}`}>
+              {floatGain}
             </div>
           )}
         </div>

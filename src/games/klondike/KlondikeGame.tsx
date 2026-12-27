@@ -252,7 +252,7 @@ export const KlondikeGame: React.FC<KlondikeGameProps> = ({
     if (!selection) return;
     if (!applyMove(selection, { zone: 'tableau', col })) {
       playGentleNudge();
-      onShowToast('空列只能放置 K 哦');
+      onShowToast('💡 空列只能放置 K 哦');
     }
   };
 
@@ -260,7 +260,7 @@ export const KlondikeGame: React.FC<KlondikeGameProps> = ({
     if (!selection) return;
     if (!applyMove(selection, { zone: 'foundation', index })) {
       playGentleNudge();
-      onShowToast('收牌堆需要按同花色从 A 到 K 依次叠放哦');
+      onShowToast('💡 收牌堆需要按同花色从 A 到 K 依次叠放哦');
     }
   };
 
@@ -286,7 +286,7 @@ export const KlondikeGame: React.FC<KlondikeGameProps> = ({
     playCardSelect();
     setHint(h);
     if (h.type === 'draw') {
-      onShowToast('提示：可以点击左上角发牌堆翻牌');
+      onShowToast('💡 可以点击左上角发牌堆翻牌');
     }
   };
 

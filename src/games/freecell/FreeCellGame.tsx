@@ -161,12 +161,15 @@ export const FreeCellGame: React.FC<FreeCellGameProps> = ({
         playWinFanfare();
       } else if (collected > 0 || to.zone === 'foundation') {
         playSequenceComplete();
+        if (collected >= 2) {
+          onShowToast(`✨ 自动收牌 ${collected} 张！`);
+        }
       } else {
         playCardMove();
       }
       return true;
     },
-    [state]
+    [state, onShowToast]
   );
 
   const handleSourceTap = useCallback(
@@ -210,7 +213,7 @@ export const FreeCellGame: React.FC<FreeCellGameProps> = ({
       if (!selection) return;
       if (!applyMove(selection, { zone: 'freeCell', index })) {
         playGentleNudge();
-        onShowToast('空当每次只能放一张牌哦');
+        onShowToast('💡 空当每次只能放一张牌哦');
       }
     },
     [selection, applyMove, onShowToast]
@@ -221,7 +224,7 @@ export const FreeCellGame: React.FC<FreeCellGameProps> = ({
       if (!selection) return;
       if (!applyMove(selection, { zone: 'foundation', index })) {
         playGentleNudge();
-        onShowToast('收牌堆要按同花色从 A 到 K 依次叠放哦');
+        onShowToast('💡 收牌堆要按同花色从 A 到 K 依次叠放哦');
       }
     },
     [selection, applyMove, onShowToast]

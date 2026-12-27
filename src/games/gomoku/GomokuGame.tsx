@@ -48,10 +48,55 @@ const STAR_POINTS: Array<[number, number]> = [
 // Map 0..14 to SVG viewBox 0..1500
 const coord = (idx: number) => (idx + 0.5) * 100;
 
+/** Returns true if placing `stone` at (r, c) creates an active 4-in-a-row threat with at least one open end */
+function hasFourThreat(
+  board: number[][],
+  r: number,
+  c: number,
+  stone: 1 | 2
+): boolean {
+  const dirs = [
+    [0, 1],
+    [1, 0],
+    [1, 1],
+    [1, -1],
+  ];
+  for (const [dr, dc] of dirs) {
+    let count = 1;
+    let openEnds = 0;
+
+    let rr = r + dr;
+    let cc = c + dc;
+    while (rr >= 0 && rr < GOMOKU_SIZE && cc >= 0 && cc < GOMOKU_SIZE && board[rr][cc] === stone) {
+      count++;
+      rr += dr;
+      cc += dc;
+    }
+    if (rr >= 0 && rr < GOMOKU_SIZE && cc >= 0 && cc < GOMOKU_SIZE && board[rr][cc] === 0) {
+      openEnds++;
+    }
+
+    rr = r - dr;
+    cc = c - dc;
+    while (rr >= 0 && rr < GOMOKU_SIZE && cc >= 0 && cc < GOMOKU_SIZE && board[rr][cc] === stone) {
+      count++;
+      rr -= dr;
+      cc -= dc;
+    }
+    if (rr >= 0 && rr < GOMOKU_SIZE && cc >= 0 && cc < GOMOKU_SIZE && board[rr][cc] === 0) {
+      openEnds++;
+    }
+
+    if (count === 4 && openEnds >= 1) return true;
+  }
+  return false;
+}
+
 export const GomokuGame: React.FC<GomokuGameProps> = ({
   soundEnabled,
   onToggleSound,
   onBackHome,
+  onShowToast,
 }) => {
   const [state, setState] = useState<GomokuState>(
     () => loadGomokuState() ?? createNewGomokuGame('easy')
@@ -79,13 +124,16 @@ export const GomokuGame: React.FC<GomokuGameProps> = ({
         playGentleNudge();
       } else {
         playChessMove();
+        if (hasFourThreat(next.board, move[0], move[1], 2)) {
+          onShowToast('⚠️ 小心！白棋已经四连啦，快堵住！');
+        }
       }
     }, 320);
 
     return () => {
       if (aiTimerRef.current !== null) window.clearTimeout(aiTimerRef.current);
     };
-  }, [state]);
+  }, [state, onShowToast]);
 
   const winSet = useMemo(
     () => new Set(state.winLine.map(([r, c]) => `${r},${c}`)),
@@ -105,9 +153,12 @@ export const GomokuGame: React.FC<GomokuGameProps> = ({
         playWinFanfare();
       } else {
         playChessMove();
+        if (hasFourThreat(next.board, r, c, 1)) {
+          onShowToast('🔥 漂亮！四连啦，再下一子就赢！');
+        }
       }
     },
-    [state]
+    [state, onShowToast]
   );
 
   const handleUndo = () => {
@@ -270,7 +321,12 @@ export const GomokuGame: React.FC<GomokuGameProps> = ({
                           .filter(Boolean)
                           .join(' ')}
                       >
-                        {isLast && <span className="gm-last-marker" />}
+                        {isLast && (
+                          <>
+                            <span className="gm-last-marker" />
+                            <span className="gm-stone-ripple" aria-hidden="true" />
+                          </>
+                        )}
                       </div>
                     ) : isHint ? (
                       <span className="gm-hint-ring" />

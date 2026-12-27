@@ -57,6 +57,7 @@ export const IdiomGame: React.FC<IdiomGameProps> = ({
   });
   const [showNewModal, setShowNewModal] = useState(false);
   const [pickedDiff, setPickedDiff] = useState<IdiomDifficulty>(state.difficulty);
+  const [celebrateKeys, setCelebrateKeys] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     saveIdiomState(state);
@@ -98,12 +99,25 @@ export const IdiomGame: React.FC<IdiomGameProps> = ({
     if (!res) return;
 
     setState(res.state);
+    if (res.newlyCompleted.length > 0) {
+      const doneKeys = new Set<string>();
+      for (const w of res.newlyCompleted) {
+        for (let i = 0; i < w.text.length; i++) {
+          const rr = w.dir === 'v' ? w.row + i : w.row;
+          const cc = w.dir === 'h' ? w.col + i : w.col;
+          doneKeys.add(cellKey(rr, cc));
+        }
+      }
+      setCelebrateKeys(doneKeys);
+      window.setTimeout(() => setCelebrateKeys(new Set()), 950);
+    }
+
     if (res.state.won) {
       playWinFanfare();
     } else if (res.newlyCompleted.length > 0) {
       playCombo(3);
       const w = res.newlyCompleted[0];
-      onShowToast(`「${w.text}」完成！${w.meaning}`);
+      onShowToast(`🌸「${w.text}」：${w.meaning}`);
     } else {
       playCardMove();
     }
@@ -122,7 +136,7 @@ export const IdiomGame: React.FC<IdiomGameProps> = ({
       playWinFanfare();
     } else if (res.newlyCompleted.length > 0) {
       playCombo(3);
-      onShowToast(`完成「${res.newlyCompleted[0].text}」！`);
+      onShowToast(`🌸 完成「${res.newlyCompleted[0].text}」！`);
     } else {
       playCardSelect();
     }
@@ -239,12 +253,14 @@ export const IdiomGame: React.FC<IdiomGameProps> = ({
                 }
                 const isSelected = selectedKey === k;
                 const isWrong = !cell.locked && cell.value !== '' && cell.value !== cell.char;
+                const isCelebrate = celebrateKeys.has(k);
                 const classes = [
                   'id-tile',
                   cell.given ? 'id-tile--given' : '',
                   cell.locked && !cell.given ? 'id-tile--locked' : '',
                   isSelected ? 'id-tile--selected' : '',
                   isWrong ? 'id-tile--wrong' : '',
+                  isCelebrate ? 'id-tile--celebrate' : '',
                 ]
                   .filter(Boolean)
                   .join(' ');

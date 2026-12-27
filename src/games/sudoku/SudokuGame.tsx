@@ -26,6 +26,7 @@ import {
 import {
   playCardMove,
   playCardSelect,
+  playCombo,
   playGentleNudge,
   playWinFanfare,
 } from '../../utils/sound';
@@ -56,6 +57,7 @@ export const SudokuGame: React.FC<SudokuGameProps> = ({
   const [selected, setSelected] = useState<{ r: number; c: number } | null>(null);
   const [noteMode, setNoteMode] = useState(false);
   const [hintCell, setHintCell] = useState<{ r: number; c: number } | null>(null);
+  const [celebrateCells, setCelebrateCells] = useState<Set<string>>(new Set());
   const [showNewModal, setShowNewModal] = useState(false);
   const [pickedDiff, setPickedDiff] = useState<SudokuDifficulty>(state.difficulty);
 
@@ -97,11 +99,60 @@ export const SudokuGame: React.FC<SudokuGameProps> = ({
         if (next.won) {
           playWinFanfare();
         } else {
-          playCardMove();
+          // Check if this placement completed a full valid row, col, or 3x3 box!
+          const nextConflicts = getConflicts(next.board);
+          const { r, c } = selected;
+          const unitDone = (cells: Array<[number, number]>) => {
+            const seen = new Set<number>();
+            for (const [rr, cc] of cells) {
+              const v = next.board[rr][cc].value;
+              if (v === 0 || nextConflicts.has(`${rr},${cc}`)) return false;
+              seen.add(v);
+            }
+            return seen.size === 9;
+          };
+
+          const rowCells: Array<[number, number]> = Array.from({ length: 9 }, (_, i) => [r, i]);
+          const colCells: Array<[number, number]> = Array.from({ length: 9 }, (_, i) => [i, c]);
+          const br = Math.floor(r / 3) * 3;
+          const bc = Math.floor(c / 3) * 3;
+          const boxCells: Array<[number, number]> = [];
+          for (let dr = 0; dr < 3; dr++) {
+            for (let dc = 0; dc < 3; dc++) boxCells.push([br + dr, bc + dc]);
+          }
+
+          const rowOk = unitDone(rowCells);
+          const colOk = unitDone(colCells);
+          const boxOk = unitDone(boxCells);
+          const nextCounts = getDigitCounts(next.board);
+          const digitDone =
+            !nextConflicts.has(`${r},${c}`) &&
+            (nextCounts[num] ?? 0) === 9 &&
+            (digitCounts[num] ?? 0) < 9;
+
+          if (rowOk || colOk || boxOk) {
+            const keys = new Set<string>();
+            if (rowOk) rowCells.forEach(([rr, cc]) => keys.add(`${rr},${cc}`));
+            if (colOk) colCells.forEach(([rr, cc]) => keys.add(`${rr},${cc}`));
+            if (boxOk) boxCells.forEach(([rr, cc]) => keys.add(`${rr},${cc}`));
+            setCelebrateCells(keys);
+            window.setTimeout(() => setCelebrateCells(new Set()), 980);
+            playCombo(3);
+            if (boxOk) onShowToast('🌟 漂亮！完成一个九宫格！');
+            else if (rowOk) onShowToast('✨ 漂亮！完成一整行！');
+            else onShowToast('✨ 漂亮！完成一整列！');
+          } else if (digitDone) {
+            playCombo(2);
+            onShowToast(`🎉 数字 ${num} 已全部填齐！`);
+          } else if (nextConflicts.has(`${r},${c}`)) {
+            playGentleNudge();
+          } else {
+            playCardMove();
+          }
         }
       }
     },
-    [selected, state, noteMode, onShowToast]
+    [selected, state, noteMode, digitCounts, onShowToast]
   );
 
   const handleErase = useCallback(() => {
@@ -233,6 +284,7 @@ export const SudokuGame: React.FC<SudokuGameProps> = ({
                 !isSelected && selectedValue > 0 && cell.value === selectedValue;
               const isConflict = conflicts.has(`${r},${c}`);
               const isHint = hintCell?.r === r && hintCell?.c === c;
+              const isCelebrate = celebrateCells.has(`${r},${c}`);
 
               const classes = [
                 'su-cell',
@@ -245,6 +297,7 @@ export const SudokuGame: React.FC<SudokuGameProps> = ({
                 isSelected ? 'su-cell--selected' : '',
                 isConflict ? 'su-cell--conflict' : '',
                 isHint ? 'su-cell--hint' : '',
+                isCelebrate ? 'su-cell--celebrate' : '',
               ]
                 .filter(Boolean)
                 .join(' ');

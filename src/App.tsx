@@ -128,7 +128,7 @@ export const App: React.FC = () => {
     toastTimerRef.current = window.setTimeout(() => {
       setToast(null);
       toastTimerRef.current = null;
-    }, 2400);
+    }, 3600);
   }, []);
 
   const handleToggleSound = useCallback(() => {
@@ -136,7 +136,7 @@ export const App: React.FC = () => {
       const next = !prev;
       setSoundEnabled(next);
       if (next) playCardSelect();
-      showToast(next ? '已开启柔和音效' : '已关闭音效');
+      showToast(next ? '🔊 已开启柔和音效' : '🔇 已关闭音效');
       return next;
     });
   }, [showToast]);

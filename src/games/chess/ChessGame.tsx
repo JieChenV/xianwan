@@ -137,7 +137,7 @@ export const ChessGame: React.FC<ChessGameProps> = ({
         playChessMove();
       }
       if (res.state.inCheck === 'red') {
-        onShowToast('小心，黑方将军啦！');
+        onShowToast('⚠️ 小心，黑方将军啦！');
       }
     }, 340);
 
@@ -179,7 +179,7 @@ export const ChessGame: React.FC<ChessGameProps> = ({
             playChessMove();
           }
           if (res.state.inCheck === 'black' && !res.state.winner) {
-            onShowToast('好棋！将军！');
+            onShowToast('⚔️ 好棋！将军！');
           }
           return;
         }

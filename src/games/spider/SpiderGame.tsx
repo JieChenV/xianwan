@@ -162,7 +162,7 @@ export const SpiderGame: React.FC<SpiderGameProps> = ({
         playWinFanfare();
       } else if (result.completedCount > 0) {
         playSequenceComplete();
-        onShowToast('太棒了！收齐了一整套牌！');
+        onShowToast('🎉 太棒了！收齐了一整套牌！');
       } else {
         playCardMove();
       }
@@ -181,10 +181,10 @@ export const SpiderGame: React.FC<SpiderGameProps> = ({
       playGentleNudge();
       if (res.reason === 'EMPTY_COLUMN' && res.emptyCols) {
         setEmptyWarnCols(res.emptyCols);
-        onShowToast('请先把空列填满，再点击发牌哦');
+        onShowToast('💡 请先把空列填满，再点击发牌哦');
         window.setTimeout(() => setEmptyWarnCols([]), 1800);
       } else {
-        onShowToast('牌堆已经全部发完啦');
+        onShowToast('🃏 牌堆已经全部发完啦');
       }
       return;
     }
@@ -194,7 +194,7 @@ export const SpiderGame: React.FC<SpiderGameProps> = ({
       playWinFanfare();
     } else if (res.completedCount > 0) {
       playSequenceComplete();
-      onShowToast('发牌正好凑齐了一整套！');
+      onShowToast('🎉 发牌正好凑齐了一整套！');
     } else {
       playDeal();
     }
@@ -221,7 +221,7 @@ export const SpiderGame: React.FC<SpiderGameProps> = ({
     playCardSelect();
     setHint(nextHint);
     if (nextHint.type === 'deal') {
-      onShowToast('提示：可以点击右上角「发牌」');
+      onShowToast('💡 可以点击右上角「发牌」');
     }
   }, [state, onShowToast]);
 

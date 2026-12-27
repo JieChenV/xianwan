@@ -214,7 +214,7 @@ export const MahjongGame: React.FC<MahjongGameProps> = ({
     setPendingMatch(null);
     setState(pm.nextState);
     if (pm.autoShuffled) {
-      onShowToast('没有可消的牌啦，已自动为您重新排列');
+      onShowToast('🔄 没有可消的牌啦，已自动重新排列');
     }
     return pm.nextState;
   }, [state, onShowToast]);
@@ -276,12 +276,12 @@ export const MahjongGame: React.FC<MahjongGameProps> = ({
         if (nextCombo >= 2) {
           setComboBanner(
             nextCombo === 2
-              ? '连消 ×2'
+              ? '✨ 连消 ×2'
               : nextCombo === 3
-                ? '手气真旺 ×3'
-                : `势如破竹 ×${nextCombo}`
+                ? '🌟 手气真旺 ×3'
+                : `🔥 势如破竹 ×${nextCombo}`
           );
-          window.setTimeout(() => setComboBanner(null), 650);
+          window.setTimeout(() => setComboBanner(null), 1200);
         }
       }
 

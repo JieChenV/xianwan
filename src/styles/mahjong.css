@@ -379,7 +379,7 @@
   box-shadow: 0 10px 26px rgba(0, 0, 0, 0.4);
   pointer-events: none;
   white-space: nowrap;
-  animation: mj-combo-pop 0.62s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: mj-combo-pop 1.18s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 /* Modals */

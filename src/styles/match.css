@@ -597,7 +597,7 @@
   letter-spacing: 0.04em;
   box-shadow: 0 12px 28px rgba(224, 86, 63, 0.45);
   pointer-events: none;
-  animation: mt-combo-pop 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: mt-combo-pop 1.18s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 /* Modals */

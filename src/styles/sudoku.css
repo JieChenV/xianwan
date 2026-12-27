@@ -193,6 +193,25 @@
   animation: su-hint-flash 0.9s ease;
 }
 
+.su-cell--celebrate {
+  animation: su-unit-celebrate 0.95s ease;
+}
+
+@keyframes su-unit-celebrate {
+  0% {
+    background: #fffdf9;
+  }
+  30% {
+    background: #fde9a2;
+  }
+  70% {
+    background: #dcf5e6;
+  }
+  100% {
+    background: #fffdf9;
+  }
+}
+
 .su-digit {
   font-size: clamp(21px, 5.2vw, 31px);
   font-weight: 700;

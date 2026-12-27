@@ -383,7 +383,7 @@ export const BubbleGame: React.FC<BubbleGameProps> = ({
                 const step = Math.min(8, Math.floor(outcome.comboSize / 2));
                 playCombo(step);
                 if (outcome.dropped.length >= 3) {
-                  onShowToast(`漂亮！消掉 ${outcome.popped.length} 个，震落 ${outcome.dropped.length} 个！`);
+                  onShowToast(`🎉 漂亮！消掉 ${outcome.popped.length} 个，震落 ${outcome.dropped.length} 个！`);
                 }
               } else {
                 playCardMove();

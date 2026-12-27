@@ -457,11 +457,11 @@ export const MatchGame: React.FC<MatchGameProps> = ({
 
         if (wave >= 2) {
           const label =
-            wave === 2 ? '连击 ×2' : wave === 3 ? '太棒了 ×3' : `精彩绝伦 ×${wave}`;
+            wave === 2 ? '✨ 连击 ×2' : wave === 3 ? '🌟 太棒了 ×3' : `🔥 精彩绝伦 ×${wave}`;
           setComboText(label);
           window.setTimeout(() => {
             if (mountedRef.current) setComboText(null);
-          }, 660);
+          }, 1200);
         }
 
         await wait(205);
@@ -510,7 +510,7 @@ export const MatchGame: React.FC<MatchGameProps> = ({
 
       if (!findValidSwap(currBoard)) {
         currBoard = shuffleMatchBoard(currBoard, state.mask);
-        onShowToast('已自动为您重新排列');
+        onShowToast('🔄 已自动为您重新排列');
       }
 
       const won = goalAchieved;

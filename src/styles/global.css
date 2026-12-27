@@ -56,34 +56,37 @@ button:focus-visible {
   outline-offset: 2px;
 }
 
-/* Shared warm toast */
+/* Shared warm senior-friendly toast */
 .xw-toast {
   position: fixed;
   left: 50%;
   bottom: max(28px, env(safe-area-inset-bottom, 28px));
   transform: translateX(-50%);
   z-index: 200;
-  background: rgba(42, 36, 30, 0.92);
-  color: #fffdf8;
-  padding: 12px 22px;
-  border-radius: 999px;
-  font-size: 16px;
-  font-weight: 500;
+  background: rgba(255, 252, 245, 0.97);
+  color: #2b2118;
+  border: 2px solid #e4c173;
+  padding: 13px 24px;
+  border-radius: 22px;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.45;
   letter-spacing: 0.02em;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.24);
-  backdrop-filter: blur(8px);
-  white-space: nowrap;
-  max-width: calc(100vw - 32px);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  animation: xw-toast-in 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  text-align: center;
+  box-shadow:
+    0 12px 32px rgba(42, 28, 14, 0.22),
+    0 2px 6px rgba(201, 150, 59, 0.18);
+  backdrop-filter: blur(10px);
+  width: max-content;
+  max-width: min(92vw, 460px);
+  animation: xw-toast-in 0.3s cubic-bezier(0.22, 1, 0.36, 1);
   pointer-events: none;
 }
 
 @keyframes xw-toast-in {
   from {
     opacity: 0;
-    transform: translate(-50%, 14px) scale(0.96);
+    transform: translate(-50%, 16px) scale(0.94);
   }
   to {
     opacity: 1;

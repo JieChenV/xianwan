@@ -209,6 +209,28 @@
   background: #fde7e4;
   border-color: #cf5648;
   color: #b52b1d;
+  animation: id-wrong-shake 0.3s ease-out;
+}
+
+.id-tile--celebrate {
+  background: linear-gradient(145deg, #fff5cc 0%, #ddf6e8 100%) !important;
+  border-color: #d99b26 !important;
+  box-shadow: 0 0 14px rgba(242, 186, 62, 0.65) !important;
+  animation: id-celebrate-pop 0.85s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+@keyframes id-wrong-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  55% { transform: translateX(4px); }
+  80% { transform: translateX(-2px); }
+}
+
+@keyframes id-celebrate-pop {
+  0% { transform: scale(1); }
+  30% { transform: scale(1.13); }
+  65% { transform: scale(1.04); }
+  100% { transform: scale(1); }
 }
 
 /* Candidate Character Tray */
