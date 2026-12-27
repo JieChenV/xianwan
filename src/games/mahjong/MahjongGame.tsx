@@ -194,9 +194,8 @@ export const MahjongGame: React.FC<MahjongGameProps> = ({
       setActiveLine(null);
       setShowNewModal(false);
       playCardSelect();
-      onShowToast(`第 ${fresh.level} 关 · 新造型「${fresh.shapeName}」`);
     },
-    [state.level, state.shapeId, onShowToast]
+    [state.level, state.shapeId]
   );
 
   const lineSvgPoints = useMemo(() => {
@@ -363,7 +362,7 @@ export const MahjongGame: React.FC<MahjongGameProps> = ({
         >
           <div className="mj-modal" onClick={(e) => e.stopPropagation()}>
             <h2 className="mj-modal-title">开启新的一关</h2>
-            <p className="mj-modal-sub">每次新开一局都会随机换一种吉祥摆盘造型</p>
+            <p className="mj-modal-sub">选择难度</p>
             <div className="mj-size-list">
               {(['all', 'easy', 'normal', 'hard'] as MahjongDifficulty[]).map((diff) => (
                 <button
@@ -396,7 +395,7 @@ export const MahjongGame: React.FC<MahjongGameProps> = ({
                 className="mj-btn-primary"
                 onClick={() => handleStartNew(pickedDiff, false)}
               >
-                随机开新局
+                开始新局
               </button>
             </div>
           </div>
@@ -412,7 +411,7 @@ export const MahjongGame: React.FC<MahjongGameProps> = ({
             <h2 className="mj-modal-title">
               第 {state.level} 关「{state.shapeName}」完成！
             </h2>
-            <p className="mj-modal-sub">眼明手快，下一关换个新图形继续玩吧！</p>
+            <p className="mj-modal-sub">全部麻将已消除！</p>
             <div className="mj-win-stats">
               <div className="mj-win-stat-box">
                 <span className="mj-win-stat-val">{state.moves}</span>
@@ -434,7 +433,7 @@ export const MahjongGame: React.FC<MahjongGameProps> = ({
                 className="mj-btn-primary"
                 onClick={() => handleStartNew(state.difficulty, true)}
               >
-                下一关（换新图形）
+                下一关
               </button>
             </div>
           </div>

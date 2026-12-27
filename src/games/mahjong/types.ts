@@ -45,9 +45,9 @@ export const MAHJONG_DIFF_META: Record<
   { label: string; shortLabel: string; desc: string }
 > = {
   all: {
-    label: '随机百变 · 推荐',
+    label: '百变推荐',
     shortLabel: '百变',
-    desc: '每次新开一关，随机换一种吉祥造型（共 18 种）',
+    desc: '造型丰富多变，每关不重样',
   },
   easy: {
     label: '轻松小盘 · 24-30张',

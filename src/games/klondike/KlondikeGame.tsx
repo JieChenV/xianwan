@@ -297,7 +297,6 @@ export const KlondikeGame: React.FC<KlondikeGameProps> = ({
     setHint(null);
     setShowNewModal(false);
     playDeal();
-    onShowToast(`已开启新一局（翻 ${drawMode} 张）`);
   };
 
   const columnMetrics = useMemo(() => {
@@ -586,7 +585,7 @@ export const KlondikeGame: React.FC<KlondikeGameProps> = ({
         >
           <div className="kl-modal" onClick={(e) => e.stopPropagation()}>
             <h2 className="kl-modal-title">开启新一局经典接龙</h2>
-            <p className="kl-modal-sub">翻 1 张最轻松上手，适合日常休闲</p>
+            <p className="kl-modal-sub">选择翻牌方式</p>
             <div className="kl-mode-list">
               {([1, 3] as KlondikeDrawMode[]).map((m) => (
                 <button

@@ -51,9 +51,9 @@ export const IDIOM_DIFF_META: Record<
   { label: string; shortLabel: string; desc: string }
 > = {
   all: {
-    label: '随机百变 · 推荐',
+    label: '百变推荐',
     shortLabel: '百变',
-    desc: '每次新关随机换一种图形与成语组合',
+    desc: '图形与成语自由搭配，百玩不腻',
   },
   easy: {
     label: '轻松小盘 · 3-4成语',

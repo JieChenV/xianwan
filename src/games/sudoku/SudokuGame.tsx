@@ -133,22 +133,17 @@ export const SudokuGame: React.FC<SudokuGameProps> = ({
       playWinFanfare();
     } else {
       playCardSelect();
-      onShowToast(`已为您填入一格提示：${next.board[target.r][target.c].value}`);
     }
-  }, [state, selected, onShowToast]);
+  }, [state, selected]);
 
-  const handleStartNew = useCallback(
-    (diff: SudokuDifficulty) => {
-      const fresh = createNewSudokuGame(diff);
-      setState(fresh);
-      setSelected(null);
-      setNoteMode(false);
-      setShowNewModal(false);
-      playCardSelect();
-      onShowToast(`已开启新一局数独（${SUDOKU_DIFF_META[diff].shortLabel}）`);
-    },
-    [onShowToast]
-  );
+  const handleStartNew = useCallback((diff: SudokuDifficulty) => {
+    const fresh = createNewSudokuGame(diff);
+    setState(fresh);
+    setSelected(null);
+    setNoteMode(false);
+    setShowNewModal(false);
+    playCardSelect();
+  }, []);
 
   // Desktop keyboard support
   useEffect(() => {
@@ -349,7 +344,7 @@ export const SudokuGame: React.FC<SudokuGameProps> = ({
         >
           <div className="su-modal" onClick={(e) => e.stopPropagation()}>
             <h2 className="su-modal-title">开启新的一局数独</h2>
-            <p className="su-modal-sub">慢慢思考不限时，随时都可以点提示哦</p>
+            <p className="su-modal-sub">选择难度</p>
             <div className="su-diff-list">
               {(['easy', 'medium', 'hard'] as SudokuDifficulty[]).map((diff) => (
                 <button

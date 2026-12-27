@@ -390,7 +390,6 @@ export const BubbleGame: React.FC<BubbleGameProps> = ({
                 if (outcome.ceilingDropped) {
                   ceilingFlashRef.current = 1;
                   playGentleNudge();
-                  onShowToast('上方新添了一排泡泡');
                 }
               }
 
@@ -801,7 +800,6 @@ export const BubbleGame: React.FC<BubbleGameProps> = ({
     const prev = undoBubbleShot(stateRef.current);
     if (!prev) {
       playGentleNudge();
-      onShowToast('还没有可以撤销的一步');
       return;
     }
     playGentleNudge();
@@ -829,7 +827,6 @@ export const BubbleGame: React.FC<BubbleGameProps> = ({
     setSelectedDiff(diff);
     setShowNewModal(false);
     playCardSelect();
-    onShowToast(`第 ${next.level} 关 · ${next.patternName}`);
   };
 
   const cfg = DIFFICULTY_CONFIG[gameState.difficulty];
@@ -936,10 +933,6 @@ export const BubbleGame: React.FC<BubbleGameProps> = ({
             />
           </div>
         </div>
-
-        <div className="bb-hint-line">
-          瞄准虚线可反弹墙壁，3 个同色消除，点左下角换球
-        </div>
       </main>
 
       {/* New Game / Difficulty Modal */}
@@ -952,9 +945,7 @@ export const BubbleGame: React.FC<BubbleGameProps> = ({
         >
           <div className="bb-modal">
             <h2 className="bb-modal-title">选择难度开新局</h2>
-            <p className="bb-modal-sub">
-              无倒计时，可随时撤销和换球，每关随机新阵型。
-            </p>
+            <p className="bb-modal-sub">选择难度</p>
 
             <div className="bb-diff-list">
               {(['easy', 'normal'] as BubbleDifficulty[]).map((diffId) => {
@@ -982,7 +973,7 @@ export const BubbleGame: React.FC<BubbleGameProps> = ({
                 className="bb-btn-primary"
                 onClick={() => startFreshGame(selectedDiff, 1, 0)}
               >
-                随机换新关
+                开始新局
               </button>
               <button
                 type="button"
@@ -1034,7 +1025,7 @@ export const BubbleGame: React.FC<BubbleGameProps> = ({
                   )
                 }
               >
-                下一关（换新阵型）
+                下一关
               </button>
               <button
                 type="button"
@@ -1061,9 +1052,7 @@ export const BubbleGame: React.FC<BubbleGameProps> = ({
               🫧
             </div>
             <h2 className="bb-modal-title">泡泡碰到虚线啦</h2>
-            <p className="bb-modal-sub">
-              没关系，可以撤销一步继续玩，或者轻松重开新阵型。
-            </p>
+            <p className="bb-modal-sub">可以撤销一步，或重新开始。</p>
             <div className="bb-modal-stats">
               <div className="bb-modal-stat">
                 <span>本局得分</span>
@@ -1081,7 +1070,7 @@ export const BubbleGame: React.FC<BubbleGameProps> = ({
                   className="bb-btn-primary"
                   onClick={handleUndo}
                 >
-                  撤销一步继续
+                  撤销一步
                 </button>
               )}
               <button

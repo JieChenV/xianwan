@@ -8,7 +8,6 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
-import { IDIOM_DICT } from './dictionary';
 import { IDIOM_DIFF_META, IdiomDifficulty, IdiomState } from './types';
 import {
   applyIdiomHint,
@@ -126,7 +125,6 @@ export const IdiomGame: React.FC<IdiomGameProps> = ({
       onShowToast(`完成「${res.newlyCompleted[0].text}」！`);
     } else {
       playCardSelect();
-      onShowToast(`已为您填入提示字：${res.state.cells[res.targetKey].value}`);
     }
     setSelectedKey(findNextBlankKey(res.state, res.targetKey));
   };
@@ -144,7 +142,6 @@ export const IdiomGame: React.FC<IdiomGameProps> = ({
     setSelectedKey(findFirstBlank(fresh));
     setShowNewModal(false);
     playCardSelect();
-    onShowToast(`已重置第 ${fresh.level} 关「${fresh.shapeName}」`);
   };
 
   const handleStartNew = useCallback(
@@ -160,9 +157,8 @@ export const IdiomGame: React.FC<IdiomGameProps> = ({
       setSelectedKey(findFirstBlank(fresh));
       setShowNewModal(false);
       playCardSelect();
-      onShowToast(`第 ${fresh.level} 关 · 新图形「${fresh.shapeName}」`);
     },
-    [state, onShowToast]
+    [state]
   );
 
   return (
@@ -270,9 +266,7 @@ export const IdiomGame: React.FC<IdiomGameProps> = ({
         </div>
 
         <section className="id-tray-card" aria-label="候选汉字">
-          <p className="id-tray-label">
-            先点上方空格，再点击下面汉字填入（再点已填字可取回）
-          </p>
+          <p className="id-tray-label">点选下方汉字填入空格</p>
           <div className="id-tray-grid">
             {state.tray.map((item) => (
               <button
@@ -298,9 +292,7 @@ export const IdiomGame: React.FC<IdiomGameProps> = ({
         >
           <div className="id-modal" onClick={(e) => e.stopPropagation()}>
             <h2 className="id-modal-title">开启新的一关</h2>
-            <p className="id-modal-sub">
-              内置 {IDIOM_DICT.length} 条经典成语，每次开局随机换图形与新成语
-            </p>
+            <p className="id-modal-sub">选择难度</p>
             <div className="id-diff-list">
               {(['all', 'easy', 'normal', 'hard'] as IdiomDifficulty[]).map((d) => (
                 <button
@@ -322,7 +314,7 @@ export const IdiomGame: React.FC<IdiomGameProps> = ({
                 className="id-btn-primary"
                 onClick={() => handleStartNew(pickedDiff, false)}
               >
-                随机开新局
+                开始新局
               </button>
               <button
                 type="button"
@@ -370,7 +362,7 @@ export const IdiomGame: React.FC<IdiomGameProps> = ({
                 className="id-btn-primary"
                 onClick={() => handleStartNew(state.difficulty, true)}
               >
-                下一关（随机新图形）
+                下一关
               </button>
             </div>
           </div>

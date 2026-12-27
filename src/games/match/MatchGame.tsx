@@ -325,7 +325,6 @@ export const MatchGame: React.FC<MatchGameProps> = ({
     setComboText(null);
     setShowNewModal(false);
     playCardSelect();
-    onShowToast(`重新挑战第 ${state.level} 关「${state.mapName}」`);
   };
 
   const handleStartRandomLevel = (nextLevel: boolean) => {
@@ -340,13 +339,6 @@ export const MatchGame: React.FC<MatchGameProps> = ({
     setComboText(null);
     setShowNewModal(false);
     playCardSelect();
-    const goalName =
-      fresh.goal.type === 'collect'
-        ? '收集水果'
-        : fresh.goal.type === 'ice'
-          ? '敲碎薄冰'
-          : '挑战高分';
-    onShowToast(`第 ${fresh.level} 关 · ${fresh.mapName}（${goalName}）`);
   };
 
   const goalLabel =
@@ -543,10 +535,6 @@ export const MatchGame: React.FC<MatchGameProps> = ({
             </div>
           )}
         </div>
-
-        <p className="mt-tip">
-          每关随机切换地图与目标（收集水果 / 敲碎薄冰 / 达成得分）
-        </p>
       </main>
 
       {showNewModal && (
@@ -558,16 +546,14 @@ export const MatchGame: React.FC<MatchGameProps> = ({
         >
           <div className="mt-modal" onClick={(e) => e.stopPropagation()}>
             <h2 className="mt-modal-title">开启新的一局</h2>
-            <p className="mt-modal-sub">
-              可以选择重玩当前「{state.mapName}」，或随机换一张全新地图和目标！
-            </p>
+            <p className="mt-modal-sub">重玩本关或换一关继续</p>
             <div className="mt-modal-actions mt-modal-actions--stack">
               <button
                 type="button"
                 className="mt-btn-primary"
                 onClick={() => handleStartRandomLevel(false)}
               >
-                随机换新关
+                换一关
               </button>
               <button
                 type="button"
@@ -595,9 +581,7 @@ export const MatchGame: React.FC<MatchGameProps> = ({
               <Trophy size={38} />
             </div>
             <h2 className="mt-modal-title">第 {state.level} 关过关！</h2>
-            <p className="mt-modal-sub">
-              「{state.mapName}」轻松拿下，下一关换个新地图和新目标继续玩吧！
-            </p>
+            <p className="mt-modal-sub">「{state.mapName}」挑战成功！</p>
             <div className="mt-win-stats">
               <div className="mt-win-stat-box">
                 <span className="mt-win-stat-val">{state.score}</span>
@@ -617,7 +601,7 @@ export const MatchGame: React.FC<MatchGameProps> = ({
                 className="mt-btn-primary"
                 onClick={() => handleStartRandomLevel(true)}
               >
-                下一关（随机新挑战）
+                下一关
               </button>
             </div>
           </div>
@@ -628,9 +612,7 @@ export const MatchGame: React.FC<MatchGameProps> = ({
         <div className="mt-modal-backdrop" role="dialog" aria-modal="true">
           <div className="mt-modal">
             <h2 className="mt-modal-title">就差一点点啦</h2>
-            <p className="mt-modal-sub">
-              「{state.mapName}」步数用完啦，再试一次或者换个新关卡玩吧！
-            </p>
+            <p className="mt-modal-sub">步数用完啦，再来一次吧</p>
             <div className="mt-modal-actions mt-modal-actions--stack">
               <button
                 type="button"
@@ -644,7 +626,7 @@ export const MatchGame: React.FC<MatchGameProps> = ({
                 className="mt-btn-secondary"
                 onClick={() => handleStartRandomLevel(false)}
               >
-                换个新关卡
+                换一关
               </button>
               <button
                 type="button"

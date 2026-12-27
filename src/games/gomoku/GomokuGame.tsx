@@ -52,7 +52,6 @@ export const GomokuGame: React.FC<GomokuGameProps> = ({
   soundEnabled,
   onToggleSound,
   onBackHome,
-  onShowToast,
 }) => {
   const [state, setState] = useState<GomokuState>(
     () => loadGomokuState() ?? createNewGomokuGame('easy')
@@ -127,7 +126,6 @@ export const GomokuGame: React.FC<GomokuGameProps> = ({
     if (!suggested) return;
     playCardSelect();
     setHintPos(suggested);
-    onShowToast('已为您标出推荐落子位置');
   };
 
   const handleStartNew = (diff: GomokuDifficulty) => {
@@ -136,7 +134,6 @@ export const GomokuGame: React.FC<GomokuGameProps> = ({
     setHintPos(null);
     setShowNewModal(false);
     playChessMove();
-    onShowToast(`已开启新一局（${GOMOKU_DIFF_META[diff].label}）`);
   };
 
   return (
@@ -284,8 +281,6 @@ export const GomokuGame: React.FC<GomokuGameProps> = ({
             )}
           </div>
         </div>
-
-        <p className="gm-tip">横、竖、斜任意方向先连成五子即为获胜</p>
       </main>
 
       {showNewModal && (
@@ -297,7 +292,7 @@ export const GomokuGame: React.FC<GomokuGameProps> = ({
         >
           <div className="gm-modal" onClick={(e) => e.stopPropagation()}>
             <h2 className="gm-modal-title">开启新一局五子棋</h2>
-            <p className="gm-modal-sub">黑棋先行，随时可悔棋或看提示哦</p>
+            <p className="gm-modal-sub">选择对手难度</p>
             <div className="gm-diff-list">
               {(['easy', 'normal'] as GomokuDifficulty[]).map((d) => (
                 <button

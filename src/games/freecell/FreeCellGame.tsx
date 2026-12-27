@@ -265,8 +265,7 @@ export const FreeCellGame: React.FC<FreeCellGameProps> = ({
     setSelection(null);
     setHint(null);
     playDeal();
-    onShowToast('已开启新的一局空当接龙');
-  }, [onShowToast]);
+  }, []);
 
   const columnSteps = useMemo(() => {
     const isNarrow = typeof window !== 'undefined' && window.innerWidth <= 600;

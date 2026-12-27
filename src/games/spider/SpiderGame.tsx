@@ -234,9 +234,8 @@ export const SpiderGame: React.FC<SpiderGameProps> = ({
       setEmptyWarnCols([]);
       setShowNewGameModal(false);
       playDeal();
-      onShowToast(`已开启新一局（${DIFFICULTY_META[diff].shortLabel}）`);
     },
-    [onShowToast]
+    []
   );
 
   // Tap / Click interaction:
@@ -657,7 +656,7 @@ export const SpiderGame: React.FC<SpiderGameProps> = ({
         >
           <div className="sp-modal" onClick={(e) => e.stopPropagation()}>
             <h2 className="sp-modal-title">开启新的一局</h2>
-            <p className="sp-modal-sub">请选择喜欢的花色难度，单花色最轻松舒心哦</p>
+            <p className="sp-modal-sub">选择花色难度</p>
 
             <div className="sp-diff-list">
               {([1, 2, 4] as Difficulty[]).map((diff) => {
@@ -723,9 +722,7 @@ export const SpiderGame: React.FC<SpiderGameProps> = ({
               <Trophy size={38} />
             </div>
             <h2 className="sp-modal-title">太棒了，恭喜通关！</h2>
-            <p className="sp-modal-sub">
-              八套纸牌全部收齐啦，真是又稳又巧！休息一下眼睛，或者再来一局吧。
-            </p>
+            <p className="sp-modal-sub">八套纸牌全部收齐！</p>
 
             <div className="sp-win-stats">
               <div className="sp-win-stat-box">

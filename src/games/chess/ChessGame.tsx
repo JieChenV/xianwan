@@ -213,22 +213,17 @@ export const ChessGame: React.FC<ChessGameProps> = ({
     playCardSelect();
     setSelected({ r: best.fromR, c: best.fromC });
     setHintMove(best);
-    onShowToast('已为您标出推荐走法');
-  }, [state, onShowToast]);
+  }, [state]);
 
-  const handleStartNew = useCallback(
-    (mode: ChessMode) => {
-      if (aiTimerRef.current !== null) window.clearTimeout(aiTimerRef.current);
-      const fresh = createNewChessGame(mode);
-      setState(fresh);
-      setSelected(null);
-      setHintMove(null);
-      setShowNewModal(false);
-      playChessMove();
-      onShowToast(`已开启${CHESS_MODE_META[mode].label}`);
-    },
-    [onShowToast]
-  );
+  const handleStartNew = useCallback((mode: ChessMode) => {
+    if (aiTimerRef.current !== null) window.clearTimeout(aiTimerRef.current);
+    const fresh = createNewChessGame(mode);
+    setState(fresh);
+    setSelected(null);
+    setHintMove(null);
+    setShowNewModal(false);
+    playChessMove();
+  }, []);
 
   return (
     <div className="ch-shell">
@@ -483,7 +478,7 @@ export const ChessGame: React.FC<ChessGameProps> = ({
                 className="ch-btn-primary"
                 onClick={() => setShowRulesModal(false)}
               >
-                明白了，开始下棋
+                知道了
               </button>
             </div>
           </div>
@@ -499,7 +494,7 @@ export const ChessGame: React.FC<ChessGameProps> = ({
         >
           <div className="ch-modal" onClick={(e) => e.stopPropagation()}>
             <h2 className="ch-modal-title">开启新一局象棋</h2>
-            <p className="ch-modal-sub">随时可悔棋或查看提示，轻松过过棋瘾</p>
+            <p className="ch-modal-sub">选择对手难度</p>
 
             <div className="ch-option-list">
               {(['ai-easy', 'ai-normal'] as ChessMode[]).map((m) => (

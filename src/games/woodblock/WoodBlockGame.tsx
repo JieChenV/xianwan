@@ -276,7 +276,6 @@ export const WoodBlockGame: React.FC<WoodBlockGameProps> = ({
     playCardSelect();
     setSelectedTrayIdx(h.trayIdx);
     setHint(h);
-    onShowToast('已为您标出最佳摆放位置');
   };
 
   const handleNewGame = () => {
@@ -286,7 +285,6 @@ export const WoodBlockGame: React.FC<WoodBlockGameProps> = ({
     setFlashingCells(new Set());
     setComboBanner(null);
     playCardSelect();
-    onShowToast('已开启新一局木块拼图');
   };
 
   // Preview sets for drag hover and hint
@@ -457,10 +455,6 @@ export const WoodBlockGame: React.FC<WoodBlockGameProps> = ({
             );
           })}
         </div>
-
-        <p className="wb-tip">
-          拖动或先点选木块再点棋盘空位，填满整行或整列即可消除
-        </p>
       </main>
 
       {drag && dragShape && (
