@@ -3,7 +3,6 @@ import {
   MahjongDifficulty,
   MahjongSnapshot,
   MahjongState,
-  TILE_KINDS,
   TileCell,
 } from './types';
 import { getShapeById, pickRandomShape } from './shapes';
@@ -29,12 +28,15 @@ function takeSnapshot(state: MahjongState): MahjongSnapshot {
     grid: cloneGrid(state.grid),
     moves: state.moves,
     pairsLeft: state.pairsLeft,
+    score: state.score,
   };
 }
 
 /**
- * Finds a connecting path between (r1, c1) and (r2, c2) with at most 2 turns (<= 3 straight segments).
- * Returns path coordinates in PADDED grid space (0..rows+1, 0..cols+1), where tile (r, c) is at (r+1, c+1).
+ * Finds the cleanest connecting path between (r1, c1) and (r2, c2) with at most 2 turns
+ * (0 turns -> 1 turn -> 2 turns, preferring fewest turns and shortest Manhattan length).
+ * Returns compressed corner coordinates in PADDED grid space (0..rows+1, 0..cols+1),
+ * where tile (r, c) is at (r+1, c+1).
  */
 export function findConnectPath(
   grid: (TileCell | null)[][],
@@ -57,102 +59,130 @@ export function findConnectPath(
   const tr = r2 + 1;
   const tc = c2 + 1;
 
-  const isEmpty = (pr: number, pc: number) => {
+  const isPassable = (pr: number, pc: number) => {
+    if (pr === sr && pc === sc) return true;
     if (pr === tr && pc === tc) return true;
     if (pr <= 0 || pr >= pRows - 1 || pc <= 0 || pc >= pCols - 1) return true;
     return grid[pr - 1][pc - 1] === null;
   };
 
-  // BFS over (r, c, dir) with turn count <= 2
-  const dirs = [
-    [-1, 0],
-    [1, 0],
-    [0, -1],
-    [0, 1],
-  ];
+  /** Check straight unobstructed line between (ar, ac) and (br, bc), excluding endpoints */
+  const lineClear = (ar: number, ac: number, br: number, bc: number): boolean => {
+    if (ar === br) {
+      const minC = Math.min(ac, bc);
+      const maxC = Math.max(ac, bc);
+      for (let c = minC + 1; c < maxC; c++) {
+        if (!isPassable(ar, c)) return false;
+      }
+      return true;
+    }
+    if (ac === bc) {
+      const minR = Math.min(ar, br);
+      const maxR = Math.max(ar, br);
+      for (let r = minR + 1; r < maxR; r++) {
+        if (!isPassable(r, ac)) return false;
+      }
+      return true;
+    }
+    return false;
+  };
 
-  // Track best turns seen for each (r, c, dir)
-  const visited = new Int8Array(pRows * pCols * 4).fill(99);
-  const idx = (r: number, c: number, d: number) => (r * pCols + c) * 4 + d;
+  const pathLength = (pts: GridPoint[]): number => {
+    let total = 0;
+    for (let i = 1; i < pts.length; i++) {
+      total += Math.abs(pts[i].r - pts[i - 1].r) + Math.abs(pts[i].c - pts[i - 1].c);
+    }
+    return total;
+  };
 
-  interface Node {
-    r: number;
-    c: number;
-    dir: number;
-    turns: number;
-    path: GridPoint[];
+  // 0 turns: direct straight line
+  if ((sr === tr || sc === tc) && lineClear(sr, sc, tr, tc)) {
+    return [
+      { r: sr, c: sc },
+      { r: tr, c: tc },
+    ];
   }
 
-  const queue: Node[] = [];
-  for (let d = 0; d < 4; d++) {
-    const nr = sr + dirs[d][0];
-    const nc = sc + dirs[d][1];
-    if (nr < 0 || nr >= pRows || nc < 0 || nc >= pCols) continue;
-    if (!isEmpty(nr, nc)) continue;
-    if (nr === tr && nc === tc) {
-      return [
+  // 1 turn: L-shape via corner (sr, tc) or (tr, sc)
+  const oneTurnCandidates: GridPoint[][] = [];
+  if (
+    isPassable(sr, tc) &&
+    lineClear(sr, sc, sr, tc) &&
+    lineClear(sr, tc, tr, tc)
+  ) {
+    oneTurnCandidates.push([
+      { r: sr, c: sc },
+      { r: sr, c: tc },
+      { r: tr, c: tc },
+    ]);
+  }
+  if (
+    isPassable(tr, sc) &&
+    lineClear(sr, sc, tr, sc) &&
+    lineClear(tr, sc, tr, tc)
+  ) {
+    oneTurnCandidates.push([
+      { r: sr, c: sc },
+      { r: tr, c: sc },
+      { r: tr, c: tc },
+    ]);
+  }
+  if (oneTurnCandidates.length > 0) {
+    oneTurnCandidates.sort((p1, p2) => pathLength(p1) - pathLength(p2));
+    return oneTurnCandidates[0];
+  }
+
+  // 2 turns: U-shape / Z-shape via an intermediate row r or intermediate column c
+  let bestPath: GridPoint[] | null = null;
+  let bestLen = Infinity;
+
+  // Horizontal bridge on row r: (sr,sc) -> (r,sc) -> (r,tc) -> (tr,tc)
+  for (let r = 0; r < pRows; r++) {
+    if (r === sr || r === tr) continue;
+    if (!isPassable(r, sc) || !isPassable(r, tc)) continue;
+    if (
+      lineClear(sr, sc, r, sc) &&
+      lineClear(r, sc, r, tc) &&
+      lineClear(r, tc, tr, tc)
+    ) {
+      const candidate = [
         { r: sr, c: sc },
+        { r, c: sc },
+        { r, c: tc },
         { r: tr, c: tc },
       ];
-    }
-    visited[idx(nr, nc, d)] = 0;
-    queue.push({
-      r: nr,
-      c: nc,
-      dir: d,
-      turns: 0,
-      path: [
-        { r: sr, c: sc },
-        { r: nr, c: nc },
-      ],
-    });
-  }
-
-  while (queue.length > 0) {
-    const cur = queue.shift()!;
-    for (let d = 0; d < 4; d++) {
-      const nextTurns = cur.dir === d ? cur.turns : cur.turns + 1;
-      if (nextTurns > 2) continue;
-      const nr = cur.r + dirs[d][0];
-      const nc = cur.c + dirs[d][1];
-      if (nr < 0 || nr >= pRows || nc < 0 || nc >= pCols) continue;
-      if (!isEmpty(nr, nc)) continue;
-
-      if (nr === tr && nc === tc) {
-        return compressPath([...cur.path, { r: tr, c: tc }]);
+      const len = pathLength(candidate);
+      if (len < bestLen) {
+        bestLen = len;
+        bestPath = candidate;
       }
-
-      const vi = idx(nr, nc, d);
-      if (visited[vi] <= nextTurns) continue;
-      visited[vi] = nextTurns;
-      queue.push({
-        r: nr,
-        c: nc,
-        dir: d,
-        turns: nextTurns,
-        path: [...cur.path, { r: nr, c: nc }],
-      });
     }
   }
 
-  return null;
-}
-
-function compressPath(path: GridPoint[]): GridPoint[] {
-  if (path.length <= 2) return path;
-  const result: GridPoint[] = [path[0]];
-  for (let i = 1; i < path.length - 1; i++) {
-    const prev = result[result.length - 1];
-    const curr = path[i];
-    const next = path[i + 1];
-    const sameRow = prev.r === curr.r && curr.r === next.r;
-    const sameCol = prev.c === curr.c && curr.c === next.c;
-    if (!sameRow && !sameCol) {
-      result.push(curr);
+  // Vertical bridge on col c: (sr,sc) -> (sr,c) -> (tr,c) -> (tr,tc)
+  for (let c = 0; c < pCols; c++) {
+    if (c === sc || c === tc) continue;
+    if (!isPassable(sr, c) || !isPassable(tr, c)) continue;
+    if (
+      lineClear(sr, sc, sr, c) &&
+      lineClear(sr, c, tr, c) &&
+      lineClear(tr, c, tr, tc)
+    ) {
+      const candidate = [
+        { r: sr, c: sc },
+        { r: sr, c },
+        { r: tr, c },
+        { r: tr, c: tc },
+      ];
+      const len = pathLength(candidate);
+      if (len < bestLen) {
+        bestLen = len;
+        bestPath = candidate;
+      }
     }
   }
-  result.push(path[path.length - 1]);
-  return result;
+
+  return bestPath;
 }
 
 export interface AvailablePair {
@@ -227,9 +257,43 @@ export function shuffleRemainingTiles(grid: (TileCell | null)[][]): (TileCell | 
   return next;
 }
 
+/**
+ * Builds a rich, balanced tile pool guaranteed to include 筒子, 条子, 万子, and 字牌
+ * on every board size so every game feels authentically like real Mahjong!
+ */
+function pickBalancedKinds(pairCount: number): string[] {
+  const tong = shuffle(['b1', 'b2', 'b3', 'b4', 'b5', 'b6', 'b7', 'b8', 'b9']);
+  const tiao = shuffle(['t1', 't2', 't3', 't4', 't5', 't6', 't7', 't8', 't9']);
+  const wan = shuffle(['w1', 'w2', 'w3', 'w4', 'w5', 'w6', 'w7', 'w8', 'w9']);
+  const honor = shuffle(['h_zhong', 'h_fa', 'h_bai', 'h_east', 'h_south', 'h_west', 'h_north']);
+
+  // Interleave all 4 categories evenly: 筒 -> 条 -> 万 -> 字
+  const interleaved: string[] = [];
+  const maxLen = Math.max(tong.length, tiao.length, wan.length, honor.length);
+  for (let i = 0; i < maxLen; i++) {
+    if (i < tong.length) interleaved.push(tong[i]);
+    if (i < tiao.length) interleaved.push(tiao[i]);
+    if (i < wan.length) interleaved.push(wan[i]);
+    if (i < honor.length) interleaved.push(honor[i]);
+  }
+
+  // Choose enough distinct kinds so each appears 1-2 pairs (easy to scan, richly varied)
+  const distinctCount = Math.min(
+    interleaved.length,
+    Math.max(10, Math.min(18, Math.ceil(pairCount * 0.72)))
+  );
+  const activeKinds = interleaved.slice(0, distinctCount);
+
+  const chosenPairs: string[] = [];
+  for (let i = 0; i < pairCount; i++) {
+    chosenPairs.push(activeKinds[i % activeKinds.length]);
+  }
+  return chosenPairs;
+}
+
 export function createNewMahjongGame(
   difficulty: MahjongDifficulty = 'all',
-  options?: { level?: number; excludeShapeId?: string; shapeId?: string }
+  options?: { level?: number; excludeShapeId?: string; shapeId?: string; carryScore?: number }
 ): MahjongState {
   const shape =
     (options?.shapeId ? getShapeById(options.shapeId) : undefined) ??
@@ -248,39 +312,7 @@ export function createNewMahjongGame(
   }
 
   const pairCount = Math.floor(positions.length / 2);
-
-  // Favor iconic high-contrast tiles first
-  const priorityKeys = [
-    'h_zhong',
-    'h_fa',
-    'h_bai',
-    'h_east',
-    'h_south',
-    'h_west',
-    'h_north',
-    'w1',
-    'w2',
-    'w3',
-    'w5',
-    'w8',
-    'w9',
-    'b1',
-    'b2',
-    'b5',
-    'b8',
-    't1',
-    't2',
-    't5',
-    't8',
-    ...TILE_KINDS.map((t) => t.key),
-  ];
-  const uniqueKeys = Array.from(new Set(priorityKeys));
-
-  const chosenPairs: string[] = [];
-  for (let i = 0; i < pairCount; i++) {
-    const poolIdx = i % Math.min(uniqueKeys.length, Math.max(9, Math.ceil(pairCount / 2)));
-    chosenPairs.push(uniqueKeys[poolIdx]);
-  }
+  const chosenPairs = pickBalancedKinds(pairCount);
 
   const allCells: TileCell[] = [];
   let uid = 0;
@@ -312,6 +344,7 @@ export function createNewMahjongGame(
     grid,
     moves: 0,
     pairsLeft: pairCount,
+    score: options?.carryScore ?? 0,
     history: [],
     elapsedSeconds: 0,
     won: false,
@@ -321,8 +354,9 @@ export function createNewMahjongGame(
 export function executeMatch(
   state: MahjongState,
   a: GridPoint,
-  b: GridPoint
-): { state: MahjongState; path: GridPoint[]; autoShuffled: boolean } | null {
+  b: GridPoint,
+  comboMultiplier = 1
+): { state: MahjongState; path: GridPoint[]; autoShuffled: boolean; gainedScore: number } | null {
   const path = findConnectPath(state.grid, a.r, a.c, b.r, b.c);
   if (!path) return null;
 
@@ -340,17 +374,20 @@ export function executeMatch(
     autoShuffled = true;
   }
 
+  const gainedScore = 20 * Math.max(1, comboMultiplier) + (won ? 100 : 0);
   const nextHistory = [...state.history, snapshot];
   if (nextHistory.length > MAX_HISTORY) nextHistory.shift();
 
   return {
     path,
     autoShuffled,
+    gainedScore,
     state: {
       ...state,
       grid: nextGrid,
       moves: state.moves + 1,
       pairsLeft,
+      score: state.score + gainedScore,
       history: nextHistory,
       won,
     },
@@ -366,6 +403,7 @@ export function undoMahjong(state: MahjongState): MahjongState | null {
     grid: cloneGrid(prev.grid),
     moves: prev.moves,
     pairsLeft: prev.pairsLeft,
+    score: prev.score ?? 0,
     history: nextHistory,
     won: false,
   };
@@ -406,6 +444,7 @@ export function loadMahjongState(): MahjongState | null {
       grid: parsed.grid,
       moves: parsed.moves ?? 0,
       pairsLeft: parsed.pairsLeft ?? 0,
+      score: typeof parsed.score === 'number' ? parsed.score : 0,
       history: Array.isArray(parsed.history) ? parsed.history : [],
       elapsedSeconds: parsed.elapsedSeconds ?? 0,
       won: Boolean(parsed.won),

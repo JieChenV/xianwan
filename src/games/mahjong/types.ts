@@ -26,6 +26,7 @@ export interface MahjongSnapshot {
   grid: (TileCell | null)[][];
   moves: number;
   pairsLeft: number;
+  score: number;
 }
 
 export interface MahjongState extends MahjongSnapshot {
