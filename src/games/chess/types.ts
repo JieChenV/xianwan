@@ -29,7 +29,9 @@ export interface ChessSnapshot {
 export interface ChessState extends ChessSnapshot {
   mode: ChessMode;
   inCheck: Side | null;
-  winner: Side | null;
+  winner: Side | 'draw' | null;
+  drawReason?: string;
+  positionCounts?: Record<string, number>;
   history: ChessSnapshot[];
   elapsedSeconds: number;
 }

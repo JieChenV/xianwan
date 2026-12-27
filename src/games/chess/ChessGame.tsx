@@ -119,7 +119,11 @@ export const ChessGame: React.FC<ChessGameProps> = ({
         state.board,
         'black',
         depth,
-        state.mode === 'ai-easy'
+        state.mode === 'ai-easy',
+        {
+          moveCount: state.moves,
+          positionCounts: state.positionCounts,
+        }
       );
       if (!move) return;
       const res = executeChessMove(state, move);
@@ -135,7 +139,7 @@ export const ChessGame: React.FC<ChessGameProps> = ({
       if (res.state.inCheck === 'red') {
         onShowToast('小心，黑方将军啦！');
       }
-    }, 360);
+    }, 340);
 
     return () => {
       if (aiTimerRef.current !== null) window.clearTimeout(aiTimerRef.current);
@@ -208,7 +212,9 @@ export const ChessGame: React.FC<ChessGameProps> = ({
 
   const handleHint = useCallback(() => {
     if (state.winner || state.turn !== 'red') return;
-    const best = chooseBestMove(state.board, 'red', 3, false);
+    const best = chooseBestMove(state.board, 'red', 3, false, {
+      positionCounts: state.positionCounts,
+    });
     if (!best) return;
     playCardSelect();
     setSelected({ r: best.fromR, c: best.fromC });
@@ -537,12 +543,18 @@ export const ChessGame: React.FC<ChessGameProps> = ({
               <Trophy size={38} />
             </div>
             <h2 className="ch-modal-title">
-              {state.winner === 'red' ? '红方大胜，好棋！' : '黑方胜出，再战一局'}
+              {state.winner === 'red'
+                ? '红方大胜，好棋！'
+                : state.winner === 'draw'
+                  ? '旗鼓相当，和棋！'
+                  : '黑方胜出，再战一局'}
             </h2>
             <p className="ch-modal-sub">
               {state.winner === 'red'
                 ? `共走了 ${state.moves} 手，精彩绝杀！`
-                : '差一点就赢啦，换个思路再试试吧！'}
+                : state.winner === 'draw'
+                  ? state.drawReason ?? '双方势均力敌，握手言和。'
+                  : '差一点就赢啦，换个思路再试试吧！'}
             </p>
             <div className="ch-modal-actions">
               <button type="button" className="ch-btn-secondary" onClick={onBackHome}>
