@@ -302,8 +302,24 @@ export function retryMatchLevel(state: MatchState): MatchState {
   };
 }
 
+export interface ClearedCellInfo {
+  r: number;
+  c: number;
+  type: TileType;
+  hadIce: boolean;
+}
+
+export interface TriggeredSpecialInfo {
+  r: number;
+  c: number;
+  kind: SpecialKind;
+}
+
 export interface ResolveStepResult {
   clearedKeys: Set<string>;
+  clearedCells: ClearedCellInfo[];
+  triggeredSpecials: TriggeredSpecialInfo[];
+  spawnDropRows: Record<string, number>;
   nextBoard: (MatchTile | null)[][];
   nextIce: number[][];
   gainedScore: number;
@@ -314,19 +330,24 @@ export interface ResolveStepResult {
 
 /**
  * Resolves one match-clear + frost shatter + shaped gravity + refill wave.
+ * Also supports direct special+special combo swaps when `forceClearCells` is provided.
  */
 export function resolveBoardStep(
   board: (MatchTile | null)[][],
   mask: boolean[][],
   ice: number[][],
   comboMultiplier = 1,
-  swapTargets: CellPos[] = []
+  swapTargets: CellPos[] = [],
+  forceClearCells: CellPos[] = []
 ): ResolveStepResult {
   const emptyCounts: Record<TileType, number> = { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
   const runs = findMatchRuns(board);
-  if (runs.length === 0) {
+  if (runs.length === 0 && forceClearCells.length === 0) {
     return {
       clearedKeys: new Set(),
+      clearedCells: [],
+      triggeredSpecials: [],
+      spawnDropRows: {},
       nextBoard: board,
       nextIce: ice,
       gainedScore: 0,
@@ -340,6 +361,12 @@ export function resolveBoardStep(
   const cellHits = new Map<string, number>();
   const toClear = new Set<string>();
   const specialsToSpawn = new Map<string, { type: TileType; special: SpecialKind }>();
+
+  for (const p of forceClearCells) {
+    if (mask[p.r]?.[p.c] && board[p.r]?.[p.c]) {
+      toClear.add(keyOf(p.r, p.c));
+    }
+  }
 
   for (const run of runs) {
     for (const p of run.cells) {
@@ -371,6 +398,8 @@ export function resolveBoardStep(
   // Expand existing special tiles strictly within playable mask cells
   const queue = Array.from(toClear);
   const triggered = new Set<string>();
+  const triggeredSpecials: TriggeredSpecialInfo[] = [];
+
   while (queue.length > 0) {
     const k = queue.shift()!;
     if (triggered.has(k)) continue;
@@ -379,6 +408,8 @@ export function resolveBoardStep(
     const [r, c] = k.split(',').map(Number);
     const tile = board[r]?.[c];
     if (!tile || tile.special === 'none') continue;
+
+    triggeredSpecials.push({ r, c, kind: tile.special });
 
     if (tile.special === 'row') {
       for (let cc = 0; cc < BOARD_SIZE; cc++) {
@@ -424,15 +455,18 @@ export function resolveBoardStep(
   const nextBoard = cloneBoard(board);
   const nextIce = cloneIce(ice);
   const clearedByType: Record<TileType, number> = { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+  const clearedCells: ClearedCellInfo[] = [];
   let iceCleared = 0;
 
   for (const k of toClear) {
     const [r, c] = k.split(',').map(Number);
     const oldTile = board[r][c];
+    const hadIce = nextIce[r][c] > 0;
     if (oldTile) {
       clearedByType[oldTile.type]++;
+      clearedCells.push({ r, c, type: oldTile.type, hadIce });
     }
-    if (nextIce[r][c] > 0) {
+    if (hadIce) {
       nextIce[r][c] = 0;
       iceCleared++;
     }
@@ -445,6 +479,7 @@ export function resolveBoardStep(
   }
 
   // Shaped gravity: compact surviving tiles downward across empty cutout gaps
+  const spawnDropRows: Record<string, number> = {};
   for (let c = 0; c < BOARD_SIZE; c++) {
     const activeRows: number[] = [];
     for (let r = 0; r < BOARD_SIZE; r++) {
@@ -462,8 +497,13 @@ export function resolveBoardStep(
       nextBoard[activeRows[writeIdx]][c] = tile;
       writeIdx--;
     }
+    const spawnCount = writeIdx + 1;
     while (writeIdx >= 0) {
-      nextBoard[activeRows[writeIdx]][c] = makeTile(randomType());
+      const targetR = activeRows[writeIdx];
+      const fresh = makeTile(randomType());
+      nextBoard[targetR][c] = fresh;
+      // Drop smoothly from above the top of the column
+      spawnDropRows[fresh.id] = targetR + 1 + (spawnCount - 1 - writeIdx) * 0.35;
       writeIdx--;
     }
   }
@@ -472,6 +512,9 @@ export function resolveBoardStep(
 
   return {
     clearedKeys: toClear,
+    clearedCells,
+    triggeredSpecials,
+    spawnDropRows,
     nextBoard,
     nextIce,
     gainedScore,

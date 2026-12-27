@@ -124,3 +124,16 @@ export function playChessCapture(): void {
   playTone(290, 0.055, 'triangle', 0.08, 0.015);
   playTone(410, 0.06, 'sine', 0.06, 0.055);
 }
+
+/** Crisp soft whoosh-tap for swapping tiles in Match-3 */
+export function playMatchSwap(): void {
+  playTone(410, 0.065, 'sine', 0.05, 0);
+  playTone(540, 0.075, 'triangle', 0.04, 0.03);
+}
+
+/** Sparkling chord when a Match-3 row/col/bomb special triggers */
+export function playMatchSpecial(): void {
+  playTone(587.33, 0.2, 'triangle', 0.07, 0);
+  playTone(880, 0.24, 'sine', 0.065, 0.045);
+  playTone(1174.66, 0.28, 'sine', 0.055, 0.09);
+}
