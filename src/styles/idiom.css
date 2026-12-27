@@ -219,6 +219,22 @@
   animation: id-celebrate-pop 0.85s cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
 
+.id-tile--drop-ready {
+  background: #fffcf0;
+  border-color: #e2b862;
+  border-style: dashed;
+}
+
+.id-tile--drop-hover {
+  background: #fff1b8 !important;
+  border-color: #d98d1a !important;
+  box-shadow:
+    0 0 0 3.5px rgba(242, 178, 56, 0.58),
+    0 6px 14px rgba(217, 141, 26, 0.28) !important;
+  transform: scale(1.09) !important;
+  z-index: 6;
+}
+
 @keyframes id-wrong-shake {
   0%, 100% { transform: translateX(0); }
   25% { transform: translateX(-4px); }
@@ -271,8 +287,49 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  cursor: pointer;
-  transition: transform 0.1s ease, opacity 0.15s ease;
+  cursor: grab;
+  touch-action: none;
+  transition: transform 0.12s ease, opacity 0.15s ease, box-shadow 0.12s ease,
+    border-color 0.12s ease, background-color 0.12s ease;
+}
+
+.id-char-btn:active:not(:disabled) {
+  cursor: grabbing;
+}
+
+.id-char-btn--selected {
+  background: linear-gradient(180deg, #fff7d6 0%, #fce8a6 100%) !important;
+  border-color: #d98d1a !important;
+  box-shadow:
+    0 0 0 3px rgba(242, 178, 56, 0.48),
+    0 4px 10px rgba(201, 133, 30, 0.25) !important;
+  transform: translateY(-3px) scale(1.06);
+}
+
+.id-char-btn--dragging {
+  opacity: 0.25 !important;
+  box-shadow: none !important;
+}
+
+.id-drag-ghost {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #fffbe8 0%, #fce8a6 100%);
+  border: 2.5px solid #d98d1a;
+  box-shadow: 0 14px 28px rgba(74, 46, 16, 0.34);
+  font-family: var(--font-serif);
+  font-size: 30px;
+  font-weight: 800;
+  color: #36281c;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 220;
 }
 
 .id-char-btn:hover:not(:disabled) {

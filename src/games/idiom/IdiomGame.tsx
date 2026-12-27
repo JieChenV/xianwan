@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   Lightbulb,
@@ -37,9 +37,17 @@ interface IdiomGameProps {
   onShowToast: (msg: string) => void;
 }
 
-function findFirstBlank(s: IdiomState): string | null {
-  const found = Object.entries(s.cells).find(([, c]) => !c.locked && !c.value);
-  return found ? found[0] : null;
+interface DragCharState {
+  uid: string;
+  char: string;
+  pointerId: number;
+  pointerType: string;
+  startX: number;
+  startY: number;
+  x: number;
+  y: number;
+  active: boolean;
+  hoverKey: string | null;
 }
 
 export const IdiomGame: React.FC<IdiomGameProps> = ({
@@ -51,17 +59,159 @@ export const IdiomGame: React.FC<IdiomGameProps> = ({
   const [state, setState] = useState<IdiomState>(
     () => loadIdiomState() ?? createEndlessIdiomLevel('all', { level: 1 })
   );
-  const [selectedKey, setSelectedKey] = useState<string | null>(() => {
-    const initial = loadIdiomState() ?? createEndlessIdiomLevel('all', { level: 1 });
-    return findFirstBlank(initial);
-  });
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const [selectedTrayUid, setSelectedTrayUid] = useState<string | null>(null);
+  const [drag, setDrag] = useState<DragCharState | null>(null);
   const [showNewModal, setShowNewModal] = useState(false);
   const [pickedDiff, setPickedDiff] = useState<IdiomDifficulty>(state.difficulty);
   const [celebrateKeys, setCelebrateKeys] = useState<Set<string>>(new Set());
 
+  const tileRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const suppressClickRef = useRef(false);
+
   useEffect(() => {
     saveIdiomState(state);
   }, [state]);
+
+  const commitPlacement = useCallback(
+    (targetKey: string, trayUid: string, advanceSelectedCell: boolean) => {
+      const res = placeCharFromTray(state, targetKey, trayUid);
+      if (!res) return false;
+
+      setState(res.state);
+      setSelectedTrayUid(null);
+
+      if (res.newlyCompleted.length > 0) {
+        const doneKeys = new Set<string>();
+        for (const w of res.newlyCompleted) {
+          for (let i = 0; i < w.text.length; i++) {
+            const rr = w.dir === 'v' ? w.row + i : w.row;
+            const cc = w.dir === 'h' ? w.col + i : w.col;
+            doneKeys.add(cellKey(rr, cc));
+          }
+        }
+        setCelebrateKeys(doneKeys);
+        window.setTimeout(() => setCelebrateKeys(new Set()), 950);
+      }
+
+      if (res.state.won) {
+        playWinFanfare();
+      } else if (res.newlyCompleted.length > 0) {
+        playCombo(3);
+        const w = res.newlyCompleted[0];
+        onShowToast(`🌸「${w.text}」：${w.meaning}`);
+      } else {
+        playCardMove();
+      }
+
+      if (advanceSelectedCell) {
+        setSelectedKey(findNextBlankKey(res.state, targetKey));
+      } else {
+        setSelectedKey(null);
+      }
+      return true;
+    },
+    [state, onShowToast]
+  );
+
+  // Find editable board tile under floating dragged character (with touch lift & generous hit area)
+  const findHoverCellKey = useCallback(
+    (clientX: number, clientY: number, pointerType: string): string | null => {
+      const liftY = pointerType === 'touch' ? 56 : 0;
+      const px = clientX;
+      const py = clientY - liftY;
+      const pad = 6;
+
+      let bestKey: string | null = null;
+      let bestDist = Infinity;
+
+      for (const [k, el] of Object.entries(tileRefs.current)) {
+        if (!el) continue;
+        const cell = state.cells[k];
+        if (!cell || cell.locked) continue;
+        const rect = el.getBoundingClientRect();
+        if (
+          px >= rect.left - pad &&
+          px <= rect.right + pad &&
+          py >= rect.top - pad &&
+          py <= rect.bottom + pad
+        ) {
+          const cx = rect.left + rect.width / 2;
+          const cy = rect.top + rect.height / 2;
+          const d = Math.hypot(px - cx, py - cy);
+          if (d < bestDist) {
+            bestDist = d;
+            bestKey = k;
+          }
+        }
+      }
+      return bestKey;
+    },
+    [state.cells]
+  );
+
+  const handleTrayPointerDown = (
+    e: React.PointerEvent<HTMLButtonElement>,
+    uid: string,
+    char: string,
+    disabled: boolean
+  ) => {
+    if (disabled || state.won) return;
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+
+    setDrag({
+      uid,
+      char,
+      pointerId: e.pointerId,
+      pointerType: e.pointerType,
+      startX: e.clientX,
+      startY: e.clientY,
+      x: e.clientX,
+      y: e.clientY,
+      active: false,
+      hoverKey: null,
+    });
+  };
+
+  useEffect(() => {
+    if (!drag) return;
+
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerId !== drag.pointerId) return;
+      const moved =
+        drag.active || Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) > 7;
+      const hoverKey = moved
+        ? findHoverCellKey(e.clientX, e.clientY, drag.pointerType)
+        : null;
+      setDrag((prev) =>
+        prev
+          ? { ...prev, x: e.clientX, y: e.clientY, active: moved, hoverKey }
+          : null
+      );
+    };
+
+    const onUp = (e: PointerEvent) => {
+      if (e.pointerId !== drag.pointerId) return;
+      if (drag.active) {
+        suppressClickRef.current = true;
+        if (drag.hoverKey) {
+          commitPlacement(drag.hoverKey, drag.uid, false);
+        } else {
+          playGentleNudge();
+        }
+      }
+      setDrag(null);
+    };
+
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+    };
+  }, [drag, findHoverCellKey, commitPlacement]);
 
   const handleTileClick = (key: string) => {
     const cell = state.cells[key];
@@ -71,6 +221,13 @@ export const IdiomGame: React.FC<IdiomGameProps> = ({
       return;
     }
 
+    // Mode 2: User already selected a tray character first -> place it into this cell!
+    if (selectedTrayUid) {
+      commitPlacement(key, selectedTrayUid, false);
+      return;
+    }
+
+    // Tapping an already-selected filled cell returns the character back to the tray
     if (selectedKey === key && cell.value) {
       const next = clearUnlockedCell(state, key);
       if (next) {
@@ -80,49 +237,27 @@ export const IdiomGame: React.FC<IdiomGameProps> = ({
       return;
     }
 
+    // Mode 3: Select this board cell first (tapping same empty cell toggles off)
     playCardSelect();
-    setSelectedKey(key);
+    setSelectedKey((prev) => (prev === key && !cell.value ? null : key));
   };
 
   const handleTrayCharClick = (trayUid: string) => {
-    let target = selectedKey;
-    if (!target || !state.cells[target] || state.cells[target].locked) {
-      const blank = findFirstBlank(state);
-      if (!blank) {
-        onShowToast('请先点选一个空格或错误格子哦');
-        return;
-      }
-      target = blank;
+    if (suppressClickRef.current) {
+      suppressClickRef.current = false;
+      return;
     }
 
-    const res = placeCharFromTray(state, target, trayUid);
-    if (!res) return;
-
-    setState(res.state);
-    if (res.newlyCompleted.length > 0) {
-      const doneKeys = new Set<string>();
-      for (const w of res.newlyCompleted) {
-        for (let i = 0; i < w.text.length; i++) {
-          const rr = w.dir === 'v' ? w.row + i : w.row;
-          const cc = w.dir === 'h' ? w.col + i : w.col;
-          doneKeys.add(cellKey(rr, cc));
-        }
-      }
-      setCelebrateKeys(doneKeys);
-      window.setTimeout(() => setCelebrateKeys(new Set()), 950);
+    // Mode 3: If a board cell is already selected and unlocked -> fill it immediately!
+    if (selectedKey && state.cells[selectedKey] && !state.cells[selectedKey].locked) {
+      commitPlacement(selectedKey, trayUid, true);
+      return;
     }
 
-    if (res.state.won) {
-      playWinFanfare();
-    } else if (res.newlyCompleted.length > 0) {
-      playCombo(3);
-      const w = res.newlyCompleted[0];
-      onShowToast(`🌸「${w.text}」：${w.meaning}`);
-    } else {
-      playCardMove();
-    }
-
-    setSelectedKey(findNextBlankKey(res.state, target));
+    // Mode 2: Select this tray character first, then tap any blank cell on the board
+    playCardSelect();
+    setSelectedKey(null);
+    setSelectedTrayUid((prev) => (prev === trayUid ? null : trayUid));
   };
 
   const handleHint = () => {
@@ -132,6 +267,7 @@ export const IdiomGame: React.FC<IdiomGameProps> = ({
       return;
     }
     setState(res.state);
+    setSelectedTrayUid(null);
     if (res.state.won) {
       playWinFanfare();
     } else if (res.newlyCompleted.length > 0) {
@@ -147,13 +283,15 @@ export const IdiomGame: React.FC<IdiomGameProps> = ({
     const prev = undoIdiom(state);
     if (!prev) return;
     playCardSelect();
+    setSelectedTrayUid(null);
     setState(prev);
   };
 
   const handleRetryCurrent = () => {
     const fresh = retryIdiomLevel(state);
     setState(fresh);
-    setSelectedKey(findFirstBlank(fresh));
+    setSelectedKey(null);
+    setSelectedTrayUid(null);
     setShowNewModal(false);
     playCardSelect();
   };
@@ -168,12 +306,15 @@ export const IdiomGame: React.FC<IdiomGameProps> = ({
         recentIdioms: state.recentIdioms,
       });
       setState(fresh);
-      setSelectedKey(findFirstBlank(fresh));
+      setSelectedKey(null);
+      setSelectedTrayUid(null);
       setShowNewModal(false);
       playCardSelect();
     },
     [state]
   );
+
+  const isPlacingChar = selectedTrayUid !== null || Boolean(drag?.active);
 
   return (
     <div className="id-shell">
@@ -254,6 +395,8 @@ export const IdiomGame: React.FC<IdiomGameProps> = ({
                 const isSelected = selectedKey === k;
                 const isWrong = !cell.locked && cell.value !== '' && cell.value !== cell.char;
                 const isCelebrate = celebrateKeys.has(k);
+                const isDropHover = drag?.active && drag.hoverKey === k;
+                const isDropReady = isPlacingChar && !cell.locked && !cell.value && !isDropHover;
                 const classes = [
                   'id-tile',
                   cell.given ? 'id-tile--given' : '',
@@ -261,6 +404,8 @@ export const IdiomGame: React.FC<IdiomGameProps> = ({
                   isSelected ? 'id-tile--selected' : '',
                   isWrong ? 'id-tile--wrong' : '',
                   isCelebrate ? 'id-tile--celebrate' : '',
+                  isDropReady ? 'id-tile--drop-ready' : '',
+                  isDropHover ? 'id-tile--drop-hover' : '',
                 ]
                   .filter(Boolean)
                   .join(' ');
@@ -268,6 +413,9 @@ export const IdiomGame: React.FC<IdiomGameProps> = ({
                 return (
                   <button
                     key={k}
+                    ref={(el) => {
+                      tileRefs.current[k] = el;
+                    }}
                     type="button"
                     className={classes}
                     onClick={() => handleTileClick(k)}
@@ -282,22 +430,55 @@ export const IdiomGame: React.FC<IdiomGameProps> = ({
         </div>
 
         <section className="id-tray-card" aria-label="候选汉字">
-          <p className="id-tray-label">点选下方汉字填入空格</p>
+          <p className="id-tray-label">
+            {selectedTrayUid
+              ? '请点击上方空白格填入'
+              : '拖动字块填入，或点选字与空格'}
+          </p>
           <div className="id-tray-grid">
-            {state.tray.map((item) => (
-              <button
-                key={item.uid}
-                type="button"
-                className="id-char-btn"
-                disabled={item.usedAt !== null}
-                onClick={() => handleTrayCharClick(item.uid)}
-              >
-                {item.char}
-              </button>
-            ))}
+            {state.tray.map((item) => {
+              const isUsed = item.usedAt !== null;
+              const isSelectedChar = selectedTrayUid === item.uid;
+              const isDraggingThis = drag?.active && drag.uid === item.uid;
+              return (
+                <button
+                  key={item.uid}
+                  type="button"
+                  className={[
+                    'id-char-btn',
+                    isSelectedChar ? 'id-char-btn--selected' : '',
+                    isDraggingThis ? 'id-char-btn--dragging' : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' ')}
+                  disabled={isUsed}
+                  onPointerDown={(e) =>
+                    handleTrayPointerDown(e, item.uid, item.char, isUsed)
+                  }
+                  onClick={() => handleTrayCharClick(item.uid)}
+                >
+                  {item.char}
+                </button>
+              );
+            })}
           </div>
         </section>
       </main>
+
+      {/* Floating Dragged Character Ghost */}
+      {drag && drag.active && (
+        <div
+          className="id-drag-ghost"
+          style={{
+            transform: `translate3d(${drag.x}px, ${
+              drag.y - (drag.pointerType === 'touch' ? 56 : 0)
+            }px, 0) translate(-50%, -50%)`,
+          }}
+          aria-hidden="true"
+        >
+          {drag.char}
+        </div>
+      )}
 
       {showNewModal && (
         <div
