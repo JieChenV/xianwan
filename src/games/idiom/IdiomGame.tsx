@@ -14,7 +14,6 @@ import {
   cellKey,
   clearUnlockedCell,
   createEndlessIdiomLevel,
-  findNextBlankKey,
   loadIdiomState,
   placeCharFromTray,
   retryIdiomLevel,
@@ -59,7 +58,6 @@ export const IdiomGame: React.FC<IdiomGameProps> = ({
   const [state, setState] = useState<IdiomState>(
     () => loadIdiomState() ?? createEndlessIdiomLevel('all', { level: 1 })
   );
-  const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [selectedTrayUid, setSelectedTrayUid] = useState<string | null>(null);
   const [drag, setDrag] = useState<DragCharState | null>(null);
   const [showNewModal, setShowNewModal] = useState(false);
@@ -74,7 +72,7 @@ export const IdiomGame: React.FC<IdiomGameProps> = ({
   }, [state]);
 
   const commitPlacement = useCallback(
-    (targetKey: string, trayUid: string, advanceSelectedCell: boolean) => {
+    (targetKey: string, trayUid: string) => {
       const res = placeCharFromTray(state, targetKey, trayUid);
       if (!res) return false;
 
@@ -104,11 +102,6 @@ export const IdiomGame: React.FC<IdiomGameProps> = ({
         playCardMove();
       }
 
-      if (advanceSelectedCell) {
-        setSelectedKey(findNextBlankKey(res.state, targetKey));
-      } else {
-        setSelectedKey(null);
-      }
       return true;
     },
     [state, onShowToast]
@@ -195,7 +188,7 @@ export const IdiomGame: React.FC<IdiomGameProps> = ({
       if (drag.active) {
         suppressClickRef.current = true;
         if (drag.hoverKey) {
-          commitPlacement(drag.hoverKey, drag.uid, false);
+          commitPlacement(drag.hoverKey, drag.uid);
         } else {
           playGentleNudge();
         }
@@ -221,25 +214,20 @@ export const IdiomGame: React.FC<IdiomGameProps> = ({
       return;
     }
 
-    // Mode 2: User already selected a tray character first -> place it into this cell!
+    // If a tray character is selected -> place (or replace) it in this cell
     if (selectedTrayUid) {
-      commitPlacement(key, selectedTrayUid, false);
+      commitPlacement(key, selectedTrayUid);
       return;
     }
 
-    // Tapping an already-selected filled cell returns the character back to the tray
-    if (selectedKey === key && cell.value) {
+    // Single tap on an already-filled unlocked cell immediately returns the char to the tray
+    if (cell.value) {
       const next = clearUnlockedCell(state, key);
       if (next) {
         playCardSelect();
         setState(next);
       }
-      return;
     }
-
-    // Mode 3: Select this board cell first (tapping same empty cell toggles off)
-    playCardSelect();
-    setSelectedKey((prev) => (prev === key && !cell.value ? null : key));
   };
 
   const handleTrayCharClick = (trayUid: string) => {
@@ -247,21 +235,12 @@ export const IdiomGame: React.FC<IdiomGameProps> = ({
       suppressClickRef.current = false;
       return;
     }
-
-    // Mode 3: If a board cell is already selected and unlocked -> fill it immediately!
-    if (selectedKey && state.cells[selectedKey] && !state.cells[selectedKey].locked) {
-      commitPlacement(selectedKey, trayUid, true);
-      return;
-    }
-
-    // Mode 2: Select this tray character first, then tap any blank cell on the board
     playCardSelect();
-    setSelectedKey(null);
     setSelectedTrayUid((prev) => (prev === trayUid ? null : trayUid));
   };
 
   const handleHint = () => {
-    const res = applyIdiomHint(state, selectedKey);
+    const res = applyIdiomHint(state, null);
     if (!res) {
       playGentleNudge();
       return;
@@ -276,7 +255,6 @@ export const IdiomGame: React.FC<IdiomGameProps> = ({
     } else {
       playCardSelect();
     }
-    setSelectedKey(findNextBlankKey(res.state, res.targetKey));
   };
 
   const handleUndo = () => {
@@ -290,7 +268,6 @@ export const IdiomGame: React.FC<IdiomGameProps> = ({
   const handleRetryCurrent = () => {
     const fresh = retryIdiomLevel(state);
     setState(fresh);
-    setSelectedKey(null);
     setSelectedTrayUid(null);
     setShowNewModal(false);
     playCardSelect();
@@ -306,7 +283,6 @@ export const IdiomGame: React.FC<IdiomGameProps> = ({
         recentIdioms: state.recentIdioms,
       });
       setState(fresh);
-      setSelectedKey(null);
       setSelectedTrayUid(null);
       setShowNewModal(false);
       playCardSelect();
@@ -392,7 +368,6 @@ export const IdiomGame: React.FC<IdiomGameProps> = ({
                 if (!cell) {
                   return <div key={k} className="id-empty-space" />;
                 }
-                const isSelected = selectedKey === k;
                 const isWrong = !cell.locked && cell.value !== '' && cell.value !== cell.char;
                 const isCelebrate = celebrateKeys.has(k);
                 const isDropHover = drag?.active && drag.hoverKey === k;
@@ -401,7 +376,6 @@ export const IdiomGame: React.FC<IdiomGameProps> = ({
                   'id-tile',
                   cell.given ? 'id-tile--given' : '',
                   cell.locked && !cell.given ? 'id-tile--locked' : '',
-                  isSelected ? 'id-tile--selected' : '',
                   isWrong ? 'id-tile--wrong' : '',
                   isCelebrate ? 'id-tile--celebrate' : '',
                   isDropReady ? 'id-tile--drop-ready' : '',
@@ -433,7 +407,7 @@ export const IdiomGame: React.FC<IdiomGameProps> = ({
           <p className="id-tray-label">
             {selectedTrayUid
               ? '请点击上方空白格填入'
-              : '拖动字块填入，或点选字与空格'}
+              : '拖动或先点下方汉字填入，点错字可退回'}
           </p>
           <div className="id-tray-grid">
             {state.tray.map((item) => {
